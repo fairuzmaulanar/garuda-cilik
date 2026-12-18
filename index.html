@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ekspedisi Garuda Cilik</title>
+<meta name="description" content="Game kuis geografi dan budaya Indonesia untuk siswa SD kelas 1 sampai 6. Kenali negerimu dari angkasa.">
+<meta name="theme-color" content="#1F2B4D">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231F2B4D'/%3E%3Cpath d='M32 22 L10 14 L18 32 L6 38 L28 36 L32 50 L36 36 L58 38 L46 32 L54 14 Z' fill='%23C9973A'/%3E%3Ccircle cx='32' cy='22' r='5' fill='%23FBF3E4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Lexend:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="tampil-masuk">
+
+<div id="langit" class="langit" aria-hidden="true"><div class="mega-mendung"></div></div>
+<div id="peta" class="peta"><div id="pins" class="pins" aria-label="Wilayah di peta"></div></div>
+<div class="tirai-masuk" aria-hidden="true"></div>
+
+<!-- ============ LAYAR MASUK ============ -->
+<main id="vMasuk" class="layar-masuk">
+  <section class="kolom-kiri">
+    <p class="kicker" id="kicker">EKSPEDISI · GARUDA CILIK</p>
+    <h1 class="judul">Ekspedisi<br>Garuda Cilik</h1>
+    <p class="tagline">Kenali negerimu dari angkasa.</p>
+    <p class="intro">Terbang bersama Garuda Cilik ke penjuru Indonesia. Jawab soal di setiap wilayah, kumpulkan bulu, dan lengkapi sayap Garuda.</p>
+
+    <form id="fMasuk" class="kartu kartu-masuk" autocomplete="off" novalidate>
+      <div class="langkah" id="lKelas">
+        <label for="iKelas">Kelasmu</label>
+        <select id="iKelas" required disabled><option value="">Memuat kelas...</option></select>
+      </div>
+
+      <div class="langkah" id="lKode" hidden>
+        <label for="iKode">Kode kelas</label>
+        <div class="baris-input">
+          <input id="iKode" type="text" autocapitalize="characters" spellcheck="false" placeholder="Tanyakan pada gurumu" maxlength="20">
+          <button type="button" id="bKode" class="tombol sekunder">Lanjut</button>
+        </div>
+      </div>
+
+      <div class="langkah" id="lNama" hidden>
+        <p class="label" id="labelNama">Pilih namamu</p>
+        <div id="daftarNama" class="daftar-nama"></div>
+      </div>
+
+      <div class="langkah" id="lSandi" hidden>
+        <div class="siapa" id="siapa"></div>
+        <div id="sandiAngka">
+          <label for="iPin">PIN 4 angka</label>
+          <input id="iPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••">
+        </div>
+        <div id="sandiGambar" hidden>
+          <p class="label">Ketuk 3 gambar rahasiamu</p>
+          <div class="titik-sandi" id="titikSandi" aria-live="polite"></div>
+          <div class="papan-gambar" id="papanGambar"></div>
+        </div>
+        <button type="submit" id="bMasuk" class="tombol utama besar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7 L2 3 L6 11 L1 14 L10 13 L12 20 L14 13 L23 14 L18 11 L22 3 Z" fill="currentColor"/></svg>
+          <span>Kepakkan Sayap!</span>
+        </button>
+        <button type="button" id="bGantiNama" class="tautan">Bukan aku, ganti nama</button>
+      </div>
+      <p class="pesan-galat" id="galatMasuk" role="alert"></p>
+    </form>
+
+    <ol class="langkah-langkah">
+      <li><b>01</b><span>Pilih wilayah di peta atau di daftar.</span></li>
+      <li><b>02</b><span>Jawab soal dan baca pembahasannya.</span></li>
+      <li><b>03</b><span>Kumpulkan bulu sampai sayap Garuda lengkap.</span></li>
+    </ol>
+    <p class="kaki"><span id="kakiSekolah"></span><a href="guru.html">Panel guru</a></p>
+  </section>
+
+  <aside class="kolom-kanan kartu papan" aria-labelledby="hPapan">
+    <h2 id="hPapan">Papan skor</h2>
+    <div class="tab-jalur" role="tablist" id="tabJalur" aria-label="Pilih jalur"></div>
+    <ol class="daftar-papan" id="papanList"><li class="kosong">Memuat...</li></ol>
+  </aside>
+</main>
+
+<!-- ============ HUD PERMAINAN ============ -->
+<header id="hud" class="hud" hidden>
+  <div class="hud-siapa">
+    <span class="avatar" id="hAvatar" aria-hidden="true"></span>
+    <div class="hud-nama"><b id="hNama"></b><small id="hKelas"></small></div>
+  </div>
+  <div class="hud-bulu" id="hBulu" title="Bulu terkumpul"></div>
+  <div class="hud-angka">
+    <div class="angka-skor"><small>SKOR</small><b id="hSkor">0</b></div>
+    <div class="angka-pangkat"><small>PANGKAT</small><span id="hPangkat">Anak Garuda</span></div>
+  </div>
+  <nav class="hud-tombol" aria-label="Menu permainan">
+    <button type="button" id="bGaruda" class="bulat" title="Tanya Garuda Cilik" aria-label="Tanya Garuda Cilik"></button>
+    <button type="button" id="bDaftar" class="bulat" title="Daftar wilayah" aria-label="Daftar wilayah"></button>
+    <button type="button" id="bKoleksi" class="bulat" title="Koleksi bulu" aria-label="Koleksi bulu"></button>
+    <button type="button" id="bSuara" class="bulat" title="Suara" aria-label="Suara"></button>
+    <button type="button" id="bRingan" class="bulat" title="Peta ringan" aria-label="Peta ringan"></button>
+    <button type="button" id="bSelesai" class="tombol kecil gelap">Selesai</button>
+  </nav>
+</header>
+
+<div id="hTugas" class="pita-tugas" hidden><span class="pt-ikon" aria-hidden="true">📌</span><span><b id="hTugasJudul"></b><small id="hTugasTenggat"></small></span></div>
+
+<div id="petunjukPeta" class="petunjuk-peta" hidden aria-live="polite"></div>
+
+<!-- Menunggu aba-aba guru -->
+<section id="tunggu" class="layar-tunggu" hidden aria-live="polite" aria-labelledby="tungguJudul">
+  <div class="kartu tunggu-kartu">
+    <div class="tunggu-garuda" aria-hidden="true"><span></span></div>
+    <h2 id="tungguJudul">Siap terbang!</h2>
+    <p id="tungguPesan">Gurumu belum membuka permainan. Tunggu aba-aba ya!</p>
+    <p class="tunggu-kecil" id="tungguInfo">Layar ini akan terbuka sendiri.</p>
+    <div class="aksi"><button type="button" id="tCoba" class="tombol sekunder">Cek sekarang</button><button type="button" id="tKeluar" class="tautan">Keluar</button></div>
+  </div>
+</section>
+
+<!-- Kartu wilayah -->
+<aside id="kartuWilayah" class="panel kartu kartu-wilayah" hidden aria-labelledby="kwNama">
+  <button type="button" class="tutup" data-tutup="kartuWilayah" aria-label="Tutup">×</button>
+  <div class="kw-ikon" id="kwIkon" aria-hidden="true"></div>
+  <p class="kicker gelap" id="kwProv"></p>
+  <h2 id="kwNama"></h2>
+  <p class="kw-fakta" id="kwFakta"></p>
+  <p class="kw-status" id="kwStatus"></p>
+  <div class="aksi">
+    <button type="button" id="kwMulai" class="tombol utama">Terbang ke sana</button>
+    <button type="button" id="kwTanya" class="tombol sekunder">Tanya Garuda Cilik</button>
+    <button type="button" id="kwDengar" class="tombol ikon-saja" aria-label="Bacakan" title="Bacakan"></button>
+  </div>
+</aside>
+
+<!-- Panel kuis -->
+<section id="kuis" class="panel kuis" hidden aria-labelledby="qJudul">
+  <div class="kuis-kepala">
+    <div>
+      <p class="kicker gelap" id="qKicker">WILAYAH</p>
+      <h2 id="qJudul"></h2>
+    </div>
+    <div class="titik-soal" id="qTitik" aria-hidden="true"></div>
+    <button type="button" class="tutup" id="qTutup" aria-label="Tutup kuis">×</button>
+  </div>
+  <div class="pengukur-waktu" id="qWaktu" hidden><div class="isi" id="qWaktuIsi"></div><span id="qDetik"></span></div>
+  <div class="kuis-badan" id="qBadan">
+    <div class="soal-gambar" id="qGambar" hidden></div>
+    <p class="soal-teks" id="qTeks"></p>
+    <div class="soal-alat">
+      <button type="button" id="qDengar" class="tombol kecil sekunder">Dengarkan</button>
+      <button type="button" id="qPetunjuk" class="tombol kecil sekunder" hidden>Petunjuk (−20 poin)</button>
+    </div>
+    <div class="petunjuk-ai" id="qPetunjukTeks" hidden></div>
+    <div class="opsi" id="qOpsi" role="group" aria-label="Pilihan jawaban"></div>
+    <div class="umpan" id="qUmpan" hidden aria-live="polite"></div>
+    <div class="kuis-aksi"><button type="button" id="qLanjut" class="tombol utama" hidden>Soal berikutnya</button></div>
+  </div>
+</section>
+
+<!-- Banner kombo -->
+<div id="kombo" class="kombo" aria-hidden="true"><b id="komboAngka"></b><span id="komboTeks"></span></div>
+
+<!-- Chat Garuda Cilik -->
+<section id="chat" class="panel kartu chat" hidden aria-labelledby="chatJudul">
+  <div class="chat-kepala">
+    <span class="garuda-mini" aria-hidden="true"></span>
+    <div><h2 id="chatJudul">Garuda Cilik</h2><small id="chatSub">Pemandu ekspedisimu</small></div>
+    <button type="button" class="tutup" data-tutup="chat" aria-label="Tutup">×</button>
+  </div>
+  <div class="chat-isi" id="chatIsi" aria-live="polite"></div>
+  <div class="chat-chip" id="chatChip"></div>
+  <form class="chat-form" id="chatForm" autocomplete="off">
+    <input id="chatInput" type="text" maxlength="200" placeholder="Tulis pertanyaanmu tentang wilayah ini...">
+    <button type="submit" class="tombol utama kecil" id="chatKirim">Kirim</button>
+  </form>
+  <p class="chat-sisa" id="chatSisa"></p>
+</section>
+
+<!-- Daftar wilayah -->
+<section id="daftar" class="panel kartu daftar-wilayah" hidden aria-labelledby="daftarJudul">
+  <button type="button" class="tutup" data-tutup="daftar" aria-label="Tutup">×</button>
+  <h2 id="daftarJudul">Tujuan ekspedisi</h2>
+  <ul id="daftarIsi"></ul>
+  <button type="button" id="dLatihan" class="tombol sekunder lebar" hidden>Latihan soal yang pernah salah</button>
+</section>
+
+<!-- Koleksi -->
+<section id="koleksi" class="panel kartu koleksi" hidden aria-labelledby="koleksiJudul">
+  <button type="button" class="tutup" data-tutup="koleksi" aria-label="Tutup">×</button>
+  <h2 id="koleksiJudul">Koleksi bulumu</h2>
+  <p class="koleksi-sub" id="koleksiSub"></p>
+  <div id="koleksiSayap" class="sayap-wadah"></div>
+  <ul id="koleksiDaftar" class="koleksi-daftar"></ul>
+</section>
+
+<!-- Layar akhir -->
+<section id="vAkhir" class="layar-akhir" hidden aria-labelledby="aJudul">
+  <div class="kartu akhir-kartu">
+    <p class="kicker gelap" id="aKicker">EKSPEDISI SELESAI</p>
+    <h2 id="aJudul"></h2>
+    <div class="sayap-wadah besar" id="aSayap"></div>
+    <div class="akhir-skor"><small>SKOR</small><b id="aSkor">0</b></div>
+    <div class="akhir-statistik" id="aStat"></div>
+    <p class="akhir-pesan" id="aPesan"></p>
+    <div class="akhir-kemajuan" id="aKemajuanWadah" hidden><h3>Kemajuanmu</h3><p class="kemajuan-teks" id="aKemajuanTeks"></p><div id="aKemajuan"></div></div>
+    <div class="akhir-papan" id="aPapanWadah"><h3 id="aPapanJudul">Papan skor kelasmu</h3><ol id="aPapan" class="daftar-papan"></ol></div>
+    <div class="aksi">
+      <button type="button" id="aPiagam" class="tombol utama" hidden>Lihat piagam</button>
+      <button type="button" id="aLatihan" class="tombol sekunder" hidden>Latihan soal yang salah</button>
+      <button type="button" id="aLagi" class="tombol sekunder">Ekspedisi baru</button>
+      <button type="button" id="aKeluar" class="tautan">Keluar</button>
+    </div>
+  </div>
+  <div class="konfeti" id="konfeti" aria-hidden="true"></div>
+</section>
+
+<!-- Piagam -->
+<section id="dlgPiagam" class="panel kartu dlg-piagam" hidden aria-labelledby="piagamJudul">
+  <button type="button" class="tutup" data-tutup="dlgPiagam" aria-label="Tutup">×</button>
+  <h2 id="piagamJudul">Piagam Ekspedisi</h2>
+  <canvas id="kanvasPiagam" class="kanvas-piagam" aria-label="Pratinjau piagam"></canvas>
+  <div class="aksi">
+    <button type="button" id="pUnduh" class="tombol utama">Unduh gambar</button>
+    <button type="button" id="pCetak" class="tombol sekunder">Cetak</button>
+  </div>
+</section>
+
+<!-- Konfirmasi -->
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mJudul">
+  <div class="kartu modal-kartu">
+    <h2 id="mJudul"></h2>
+    <p id="mIsi"></p>
+    <div class="aksi"><button type="button" id="mYa" class="tombol utama"></button><button type="button" id="mTidak" class="tombol sekunder">Batal</button></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="memuat" class="memuat" hidden><span class="putar" aria-hidden="true"></span><span id="memuatTeks">Memuat...</span></div>
+<div class="bulu-terbang" id="buluTerbang" aria-hidden="true"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/suara.js"></script>
+<script src="js/peta-data.js"></script>
+<script src="js/peta.js"></script>
+<script src="js/piagam.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
