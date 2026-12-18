@@ -148,6 +148,10 @@
     });
     aturTombolRingan();
 
+    // Panel admin ada di situs terpisah; tautannya hanya tampil bila ADMIN_URL diisi di js/config.js.
+    var cfg = window.EGC_CONFIG || {};
+    if (cfg.ADMIN_URL) { $('#lAdmin').href = cfg.ADMIN_URL; $('#lAdmin').hidden = false; }
+
     if (!API.siap()) {
       tampilGalatMasuk('Alamat server belum diisi. Admin perlu menempel URL Web App (/exec) di berkas js/config.js.');
       $('#lKelas').hidden = false;

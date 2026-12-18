@@ -4,5 +4,5 @@
  * Contoh: 'https://script.google.com/macros/s/AKfycb.../exec'
  */
 window.EGC_CONFIG = {
-  GAS_URL: 'TEMPEL_URL_EXEC_DI_SINI'
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbwtzxdBoM9SGSTRFzvS_54SU8mQxjzsrZMnCi6emKarRfwyhe9qsrg8zxWYMDsOHbnA1Q/exec'
 };

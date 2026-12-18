@@ -4,9 +4,16 @@ Perkiraan waktu: 45–60 menit. Kerjakan di laptop atau komputer. Yang Anda perl
 
 - Akun Google (akun Google Workspace punya kuota lebih besar, cocok bila pemainnya banyak)
 - Akun GitHub (gratis)
-- Berkas `ekspedisi-garuda-cilik.zip` (frontend) dan 8 berkas backend: `appsscript.json`, `Kode.gs`, `Permainan.gs`, `AI.gs`, `Admin.gs`, `Setup.gs`, `DataAwal.gs`, `BankSoal.gs`
+- Dua ZIP frontend: `ekspedisi-garuda-cilik.zip` (situs **game** untuk umum) dan `ekspedisi-garuda-cilik-admin.zip` (situs **panel admin**)
+- 8 berkas backend: `appsscript.json`, `Kode.gs`, `Permainan.gs`, `AI.gs`, `Admin.gs`, `Setup.gs`, `DataAwal.gs`, `BankSoal.gs`
 
-Versi 1.2 adalah **game terbuka untuk umum**. Pemain memilih Kelas 1–6, lalu membuat profil sendiri (nama, asal sekolah, avatar) dan mendapat **kode pemain** untuk lanjut di perangkat lain. Tidak ada nama sekolah yang dipasang di aplikasi, dan panel pengelolaan hanya untuk **admin** (`admin.html`).
+Versi 1.2 adalah **game terbuka untuk umum**. Pemain memilih Kelas 1–6, lalu membuat profil sendiri (nama, asal sekolah, avatar) dan mendapat **kode pemain** untuk lanjut di perangkat lain. Tidak ada nama sekolah yang dipasang di aplikasi. Panel pengelolaan hanya untuk **admin** dan berada di **situs terpisah**, jadi situs game tidak memuat halaman admin.
+
+```
+Situs game  : https://USERNAME.github.io/ekspedisi-garuda-cilik/        (dibagikan ke siapa saja)
+Panel admin : https://USERNAME.github.io/ekspedisi-garuda-cilik-admin/  (hanya untuk admin)
+Keduanya memakai server Apps Script yang sama (URL /exec yang sama).
+```
 
 > Sudah memasang versi 1.0 atau 1.1? Tidak perlu memasang dari awal. Langsung ke bagian **D. Memperbarui ke versi 1.2**.
 
@@ -66,19 +73,30 @@ Buka `URL_EXEC?action=ping` di browser. Berhasil bila tampil teks yang diawali `
 
 ---
 
-## B. Frontend (GitHub Pages)
+## B. Frontend (GitHub Pages): dua repository terpisah
 
-### B1. Ekstrak ZIP
-Klik kanan `ekspedisi-garuda-cilik.zip` → **Extract All**. Hasilnya folder `ekspedisi-garuda-cilik` yang **langsung** berisi `index.html`, `admin.html`, folder `css`, dan folder `js`. **Folder inilah yang dikirim ke GitHub**, bukan folder induknya.
+Ada **dua folder** dan **dua repository**. Langkahnya sama, hanya folder dan nama repository yang berbeda. Kerjakan game dulu, lalu admin.
 
-### B2. Isi `js/config.js`
-Buka `js/config.js` dengan Notepad, ganti `TEMPEL_URL_EXEC_DI_SINI` dengan URL `/exec` dari langkah A6, lalu simpan.
+| | Situs game | Situs panel admin |
+| --- | --- | --- |
+| ZIP | `ekspedisi-garuda-cilik.zip` | `ekspedisi-garuda-cilik-admin.zip` |
+| Folder tempat `git init` | `ekspedisi-garuda-cilik` | `ekspedisi-garuda-cilik-admin` |
+| Isi folder (hasil `dir`) | `index.html`, `verifikasi.html`, `css`, `js` | `index.html`, `css`, `js` |
+| Nama repository GitHub | `ekspedisi-garuda-cilik` | `ekspedisi-garuda-cilik-admin` |
+
+### B1. Ekstrak kedua ZIP
+Klik kanan masing-masing ZIP → **Extract All**. Hasilnya dua folder yang **langsung** berisi `index.html`, folder `css`, dan folder `js`. Masing-masing folder itulah yang dikirim ke GitHub, bukan folder induknya.
+
+### B2. Isi `js/config.js` di kedua folder
+Buka `js/config.js` dengan Notepad, ganti `TEMPEL_URL_EXEC_DI_SINI` dengan URL `/exec` dari langkah A6, lalu simpan. Lakukan di folder **game** dan folder **admin**; URL-nya sama.
 
 ```js
 window.EGC_CONFIG = {
   GAS_URL: 'https://script.google.com/macros/s/AKfycb.../exec'
 };
 ```
+
+Di folder admin ada isian tambahan `GAME_URL` (opsional). Bila diisi alamat situs game, halaman masuk admin menampilkan tautan **Buka halaman game**. Situs game sengaja tidak punya tautan ke panel admin.
 
 ### B3. Siapkan Git (sekali saja)
 Pasang Git dari https://git-scm.com/download/win, lalu di PowerShell:
@@ -88,17 +106,21 @@ git config --global user.name "Nama Anda"
 git config --global user.email "email-github@anda.com"
 ```
 
-### B4. Buat repository
-Buka https://github.com/new → isi nama (misalnya `ekspedisi-garuda-cilik`) → **Public** → jangan centang README → **Create repository**.
+### B4. Buat dua repository
+Buka https://github.com/new dua kali:
+1. Nama `ekspedisi-garuda-cilik` → **Public** → jangan centang README → **Create repository**.
+2. Nama `ekspedisi-garuda-cilik-admin` → **Public** → jangan centang README → **Create repository**.
 
-### B5. Kirim isi folder
-Buka folder `ekspedisi-garuda-cilik` di File Explorer, klik kolom alamat, ketik `powershell`, Enter. Lalu periksa dulu:
+> Repository admin juga harus **Public** karena GitHub Pages gratis hanya untuk repository publik. Ini aman: isinya hanya tampilan, tanpa kata sandi atau kunci. Setiap aksi admin tetap memerlukan email dan kata sandi admin di server.
+
+### B5. Kirim folder game
+Buka folder `ekspedisi-garuda-cilik` di File Explorer, klik kolom alamat, ketik `powershell`, Enter. Periksa dulu:
 
 ```
 dir
 ```
 
-Baris yang tampil **harus** memuat `index.html`, `css`, dan `js`. Bila yang tampil justru folder lain, Anda berada di folder yang salah. Setelah benar, jalankan satu per satu:
+Harus terlihat `index.html`, `verifikasi.html`, `css`, dan `js`. Setelah benar, jalankan satu per satu:
 
 ```
 git init
@@ -111,14 +133,34 @@ git push -u origin main
 
 Bila diminta password, GitHub tidak menerima kata sandi akun. Buat Personal Access Token di https://github.com/settings/tokens (classic, centang **repo**), lalu tempel token itu sebagai password. Layar memang tidak menampilkan apa pun saat token ditempel.
 
-### B6. Aktifkan GitHub Pages
-Di repository: **Settings** → **Pages** → Source **Deploy from a branch** → Branch **main** dan **/ (root)** → **Save**. Centang **Enforce HTTPS**. Tunggu 1–2 menit sampai muncul `Your site is live at https://USERNAME.github.io/ekspedisi-garuda-cilik/`.
+### B6. Kirim folder admin
+Tutup PowerShell. Buka folder `ekspedisi-garuda-cilik-admin`, klik kolom alamat, ketik `powershell`, Enter. Periksa dulu dengan `dir`: harus terlihat `index.html`, `css`, dan `js`. Lalu:
+
+```
+git init
+git add .
+git commit -m "Panel admin Ekspedisi Garuda Cilik v1.2.0"
+git branch -M main
+git remote add origin https://github.com/USERNAME/ekspedisi-garuda-cilik-admin.git
+git push -u origin main
+```
+
+> Jangan jalankan perintah ini di folder game. Bila keliru, muncul `remote origin already exists` atau isi game tertimpa. Pastikan judul jendela PowerShell menunjukkan folder `...-admin`.
+
+### B7. Aktifkan GitHub Pages di kedua repository
+Untuk **masing-masing** repository: **Settings** → **Pages** → Source **Deploy from a branch** → Branch **main** dan **/ (root)** → **Save**. Centang **Enforce HTTPS**. Tunggu 1–2 menit sampai muncul:
+
+- `Your site is live at https://USERNAME.github.io/ekspedisi-garuda-cilik/` (game)
+- `Your site is live at https://USERNAME.github.io/ekspedisi-garuda-cilik-admin/` (admin)
+
+### B8. Memperbarui nanti
+Setiap perubahan dikirim dari foldernya masing-masing: `git add .` → `git commit -m "perubahan"` → `git push`. Perubahan game tidak memengaruhi admin, dan sebaliknya.
 
 ---
 
 ## C. Masuk pertama (admin)
 
-1. Buka `https://USERNAME.github.io/ekspedisi-garuda-cilik/admin.html`, masuk dengan **email admin** dan **kata sandi admin** dari langkah A5.
+1. Buka situs admin `https://USERNAME.github.io/ekspedisi-garuda-cilik-admin/`, masuk dengan **email admin** dan **kata sandi admin** dari langkah A5. Simpan alamat ini sebagai bookmark; situs game tidak menautkannya.
 2. **Akun saya** → ganti kata sandi.
 3. **Pengaturan** → **Batas tuntas** (bawaan 75), dipakai di menu **Nilai & hasil** untuk menentukan siapa yang perlu remedial.
 4. **Pengaturan** → **Kunci API Gemini** (opsional, untuk Garuda Cilik): buat kunci gratis di https://aistudio.google.com/apikey, tempel, lalu **Simpan & uji kunci**. Tanpa kunci, Garuda Cilik tetap menjawab dengan fakta wilayah.
@@ -160,8 +202,9 @@ Papan skor bersifat umum. Form profil mengingatkan pemain memakai **nama panggil
 3. Tambah berkas baru: **+** → **Skrip** → `Admin` → tempel isinya. Dari versi 1.0, tambah juga `BankSoal`.
 4. Buka `Setup.gs`, pilih fungsi **perbarui**, lalu klik **Jalankan**. Tunggu Log eksekusi menulis `PEMBARUAN SELESAI ke versi 1.2.0`. Aman dijalankan lebih dari sekali.
 5. **Deploy** → **Kelola deployment** → ikon pensil → **Versi: Versi baru** → **Deploy**. URL `/exec` tetap sama.
-6. Di folder frontend, hapus `guru.html`, `js/guru.js`, dan `css/guru.css`. Salin isi ZIP baru ke folder itu **kecuali** `js/config.js` (biarkan yang lama karena sudah berisi URL Anda), lalu `git add .` → `git commit -m "versi 1.2"` → `git push`.
-7. Panel sekarang di `admin.html`. Masuk dengan email dan kata sandi admin yang lama.
+6. **Repository game yang lama**: hapus `guru.html`, `admin.html`, `js/guru.js`, `js/admin.js`, `css/guru.css`, dan `css/admin.css` (mana yang ada). Salin isi ZIP game baru ke folder itu **kecuali** `js/config.js` (biarkan yang lama karena sudah berisi URL Anda), lalu `git add .` → `git commit -m "versi 1.2"` → `git push`.
+7. **Repository admin baru**: ikuti langkah B2 (isi `js/config.js`), B4 nomor 2, B6, dan B7 untuk folder `ekspedisi-garuda-cilik-admin`.
+8. Panel sekarang di `https://USERNAME.github.io/ekspedisi-garuda-cilik-admin/`. Masuk dengan email dan kata sandi admin yang lama.
 
 Yang dilakukan `perbarui`:
 
@@ -197,7 +240,9 @@ Yang dilakukan `perbarui`:
 | "Terlalu banyak kode yang salah" | Lebih dari 60 kode salah dalam satu menit dari semua pemain (perlindungan tebak-tebakan). Tunggu 1 menit |
 | "Nama hanya boleh berisi huruf" / "Nama itu tidak bisa dipakai" | Nama berisi angka, simbol, atau kata kasar. Pakai nama panggilan biasa |
 | Pemain ingin pindah kelas | Kelas dikunci. Admin: **Pemain** → **Edit** → **Kelas** |
-| Panel guru (`guru.html`) tidak ada lagi | Sejak versi 1.2 panelnya `admin.html` dan hanya untuk admin |
+| Panel guru (`guru.html`) atau `admin.html` di situs game tidak ada lagi | Sejak versi 1.2 panel admin berada di situs terpisah: `https://USERNAME.github.io/ekspedisi-garuda-cilik-admin/` |
+| Situs admin 404 | Repository admin belum diaktifkan GitHub Pages (B7), atau `git init` dijalankan di folder yang salah sehingga `index.html` tidak di akar repository admin |
+| `remote origin already exists` saat mengirim folder admin | PowerShell masih terbuka di folder game. Tutup, buka PowerShell dari folder `ekspedisi-garuda-cilik-admin`, lalu ulangi B6 |
 | Garuda Cilik hanya memberi fakta | Kunci API Gemini kosong atau salah, atau nama model tidak tersedia. Periksa di **Pengaturan** |
 | Narasi suara tidak terdengar | Periksa volume dan mode senyap. Di Android, pasang suara Bahasa Indonesia di Pengaturan → Teks ke ucapan |
 | Peta tampil datar (2D) | Mode ringan aktif otomatis di HP dengan memori kecil. Ubah lewat tombol peta di bilah atas |
