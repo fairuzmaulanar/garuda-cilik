@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Admin · Ekspedisi Garuda Cilik</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1F2B4D">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231F2B4D'/%3E%3Cpath d='M32 22 L10 14 L18 32 L6 38 L28 36 L32 50 L36 36 L58 38 L46 32 L54 14 Z' fill='%23C9973A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Lexend:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin">
+
+<!-- Masuk -->
+<main id="vMasukAdmin" class="g-masuk">
+  <form id="fAdmin" class="kartu g-masuk-kartu" autocomplete="on">
+    <p class="kicker gelap">EKSPEDISI GARUDA CILIK</p>
+    <h1>Panel admin</h1>
+    <p class="g-sub" id="gSub">Khusus pengelola permainan: soal, pemain, misi, dan nilai.</p>
+    <label for="gEmail">Email admin</label>
+    <input id="gEmail" type="email" autocomplete="username" placeholder="admin@contoh.com" required>
+    <label for="gSandi">Kata sandi admin</label>
+    <input id="gSandi" type="password" autocomplete="current-password" required>
+    <button type="submit" class="tombol utama besar" id="gMasuk">Masuk sebagai admin</button>
+    <p class="pesan-galat" id="gGalat" role="alert"></p>
+    <p class="g-kecil" id="pGame" hidden><a id="lGame" href="#">Buka halaman game</a></p>
+  </form>
+</main>
+
+<!-- Aplikasi -->
+<div id="vApp" class="g-app" hidden>
+  <aside class="g-sisi">
+    <div class="g-merek"><span class="garuda-mini" aria-hidden="true"></span><div><b>Garuda Cilik</b><small>Panel admin</small></div></div>
+    <nav class="g-menu" id="gMenu" aria-label="Menu panel admin"></nav>
+    <div class="g-akun"><b id="gNama"></b><small id="gPeran"></small><button type="button" class="tautan" id="gKeluar">Keluar</button></div>
+  </aside>
+  <section class="g-utama">
+    <header class="g-kepala">
+      <button type="button" class="g-burger" id="gBurger" aria-label="Menu">☰</button>
+      <h1 id="gJudul">Dashboard</h1>
+      <div class="g-pilih-kelas" id="gPilihKelasWadah" hidden>
+        <label for="gKelas" class="sr">Kelas</label>
+        <select id="gKelas"></select>
+      </div>
+    </header>
+    <div class="g-isi" id="gIsi"></div>
+  </section>
+</div>
+
+<!-- Modal umum -->
+<div id="gModal" class="g-modal" hidden role="dialog" aria-modal="true" aria-labelledby="gModalJudul">
+  <div class="kartu g-modal-kartu">
+    <button type="button" class="tutup" id="gModalTutup" aria-label="Tutup">×</button>
+    <h2 id="gModalJudul"></h2>
+    <div id="gModalIsi"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/suara.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
