@@ -2,20 +2,20 @@
 
 *Kenali negerimu dari angkasa.*
 
-Game kuis geografi dan budaya Indonesia untuk siswa SD kelas 1–6. Siswa terbang bersama Garuda Cilik di atas peta 3D Indonesia, menjawab soal di setiap wilayah, lalu mengumpulkan bulu sampai sayap Garuda lengkap.
+Game kuis geografi dan budaya Indonesia untuk anak SD kelas 1–6, terbuka untuk umum. Siswa terbang bersama Garuda Cilik di atas peta 3D Indonesia, menjawab soal di setiap wilayah, lalu mengumpulkan bulu sampai sayap Garuda lengkap.
 
 ## Isi folder ini (frontend untuk GitHub Pages)
 
 | Berkas | Fungsi |
 | --- | --- |
-| `index.html` | Game siswa (layar masuk, peta, kuis, piagam) |
-| `guru.html` | Panel guru dan admin |
+| `index.html` | Game (pilih kelas, profil pemain, peta, kuis, piagam) |
+| `admin.html` | Panel admin |
 | `verifikasi.html` | Halaman cek keaslian piagam (dibuka dari kode QR) |
-| `css/style.css`, `css/guru.css` | Tampilan |
+| `css/style.css`, `css/admin.css` | Tampilan |
 | `js/config.js` | **Wajib diisi**: URL Web App Apps Script (`/exec`) |
 | `js/api.js` | Penghubung ke backend |
-| `js/game.js` | Logika permainan siswa |
-| `js/guru.js` | Logika panel guru |
+| `js/game.js` | Logika permainan |
+| `js/admin.js` | Logika panel admin |
 | `js/peta.js`, `js/peta-data.js` | Peta 3D (Three.js) dan peta ringan 2D |
 | `js/suara.js` | Efek suara dan narasi suara |
 | `js/piagam.js` | Gambar sayap Garuda dan piagam ber-QR |
@@ -26,7 +26,7 @@ Berkas backend (`*.gs` dan `appsscript.json`) **tidak** ada di sini. Berkas itu 
 
 | Jalur | Kelas | Ciri |
 | --- | --- | --- |
-| Sarang | 1–2 | Soal dibacakan, pilihan bergambar, tanpa batas waktu, kesempatan kedua, masuk dengan sandi 3 gambar |
+| Sarang | 1–2 | Soal dibacakan, pilihan bergambar, tanpa batas waktu, kesempatan kedua |
 | Sayap | 3–4 | 4 pilihan, 45 detik, bonus waktu, petunjuk AI |
 | Angkasa | 5–6 | 4 pilihan, 30 detik, bonus waktu dan kombo, petunjuk AI |
 
@@ -34,9 +34,17 @@ Berkas backend (`*.gs` dan `appsscript.json`) **tidak** ada di sini. Berkas itu 
 
 Baca `PANDUAN-INSTALASI.md`. Ringkasnya:
 
-1. Tempel 8 berkas backend ke Google Apps Script, jalankan `setup()`, lalu deploy sebagai Web App (akses: Siapa saja). Memperbarui dari versi 1.0: tempel berkas baru, jalankan `perbarui()`, lalu deploy versi baru.
+1. Tempel 8 berkas backend ke Google Apps Script, jalankan `setup()`, lalu deploy sebagai Web App (akses: Siapa saja). Memperbarui dari versi 1.0/1.1: hapus `Guru.gs`, tempel berkas baru (termasuk `Admin.gs`), jalankan `perbarui()`, lalu deploy versi baru.
 2. Isi URL `/exec` di `js/config.js`.
 3. Kirim **isi folder ini** ke GitHub, lalu aktifkan GitHub Pages (branch `main`, folder `/ (root)`).
+
+## Baru di versi 1.2: game untuk umum
+
+- Pemain memilih Kelas 1–6, lalu membuat profil sendiri: nama pemain, asal sekolah, dan avatar. Tidak ada PIN, kode kelas, atau nama sekolah yang dipasang.
+- Setiap pemain mendapat **kode pemain** 6 huruf untuk lanjut di perangkat lain. Perangkat yang sama mengingat sampai 6 pemain.
+- Kelas dikunci setelah profil dibuat (pindah kelas lewat admin), agar papan skor adil. Papan skor menampilkan asal sekolah.
+- Panel guru diganti **panel admin** (`admin.html`): Pemain, Misi, Kelas sekarang, Nilai (dengan saringan asal sekolah), Akun admin.
+- Nama tidak pantas ditolak otomatis; admin bisa menyembunyikan atau menghapus pemain.
 
 ## Baru di versi 1.1
 

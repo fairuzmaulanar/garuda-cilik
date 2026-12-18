@@ -39,12 +39,12 @@
   if (!q.get('id')) { el.innerHTML = '<p class="kicker gelap">EKSPEDISI GARUDA CILIK</p><h1>Tautan tidak lengkap</h1><p>Pindai ulang kode QR pada piagam.</p>'; return; }
   API.call('verifikasi', { id: q.get('id'), h: q.get('h') || '' }).then(function (r) {
     if (!r.valid) {
-      el.innerHTML = '<div class="v-ikon tidak">✕</div><h1>Piagam tidak dikenali</h1><p>Data piagam ini tidak cocok dengan catatan ' + esc(r.sekolah || 'sekolah') + '. Hubungi sekolah untuk memastikan.</p><p class="kecil">ID ' + esc(q.get('id')) + '</p>';
+      el.innerHTML = '<div class="v-ikon tidak">✕</div><h1>Piagam tidak dikenali</h1><p>Data piagam ini tidak cocok dengan catatan Ekspedisi Garuda Cilik. Pastikan kode QR dipindai dari piagam aslinya.</p><p class="kecil">ID ' + esc(q.get('id')) + '</p>';
       return;
     }
-    el.innerHTML = '<div class="v-ikon ok">✓</div><p class="kicker gelap">' + esc(String(r.sekolah).toUpperCase()) + '</p><h1>Piagam asli</h1>' +
+    el.innerHTML = '<div class="v-ikon ok">✓</div><p class="kicker gelap">EKSPEDISI GARUDA CILIK</p><h1>Piagam asli</h1>' +
       '<p>Piagam ini tercatat resmi di Ekspedisi Garuda Cilik.</p>' +
-      '<dl><dt>Nama</dt><dd>' + esc(r.nama) + '</dd><dt>Kelas</dt><dd>' + esc(r.kelas) + '</dd><dt>Pangkat</dt><dd>' + esc(r.pangkat) + '</dd>' +
+      '<dl><dt>Nama</dt><dd>' + esc(r.nama) + '</dd>' + (r.sekolah ? '<dt>Asal sekolah</dt><dd>' + esc(r.sekolah) + '</dd>' : '') + '<dt>Kelas</dt><dd>' + esc(r.kelas) + '</dd><dt>Pangkat</dt><dd>' + esc(r.pangkat) + '</dd>' +
       '<dt>Skor</dt><dd>' + Number(r.skor).toLocaleString('id-ID') + '</dd><dt>Terbit</dt><dd>' + tgl(r.terbit) + '</dd></dl>' +
       '<p class="kecil">ID ' + esc(r.id) + '</p>';
   }).catch(function (e) {

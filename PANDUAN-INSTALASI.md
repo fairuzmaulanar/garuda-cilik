@@ -2,11 +2,13 @@
 
 Perkiraan waktu: 45–60 menit. Kerjakan di laptop atau komputer. Yang Anda perlukan:
 
-- Akun Google (sebaiknya akun Google Workspace for Education milik sekolah, karena kuotanya lebih besar)
+- Akun Google (akun Google Workspace punya kuota lebih besar, cocok bila pemainnya banyak)
 - Akun GitHub (gratis)
-- Berkas `ekspedisi-garuda-cilik.zip` (frontend) dan 8 berkas backend: `appsscript.json`, `Kode.gs`, `Permainan.gs`, `AI.gs`, `Guru.gs`, `Setup.gs`, `DataAwal.gs`, `BankSoal.gs`
+- Berkas `ekspedisi-garuda-cilik.zip` (frontend) dan 8 berkas backend: `appsscript.json`, `Kode.gs`, `Permainan.gs`, `AI.gs`, `Admin.gs`, `Setup.gs`, `DataAwal.gs`, `BankSoal.gs`
 
-> Sudah memasang versi 1.0? Tidak perlu memasang dari awal. Langsung ke bagian **D. Memperbarui dari versi 1.0**.
+Versi 1.2 adalah **game terbuka untuk umum**. Pemain memilih Kelas 1–6, lalu membuat profil sendiri (nama, asal sekolah, avatar) dan mendapat **kode pemain** untuk lanjut di perangkat lain. Tidak ada nama sekolah yang dipasang di aplikasi, dan panel pengelolaan hanya untuk **admin** (`admin.html`).
+
+> Sudah memasang versi 1.0 atau 1.1? Tidak perlu memasang dari awal. Langsung ke bagian **D. Memperbarui ke versi 1.2**.
 
 ---
 
@@ -27,7 +29,7 @@ Klik ikon roda gigi **Setelan proyek**, centang **Tampilkan file manifes "appssc
 | 2 | `Kode.gs` | Sudah ada (bawaan). Ganti seluruh isinya. Bila bernama `Code.gs`, ganti namanya menjadi `Kode` |
 | 3 | `Permainan.gs` | Klik **+** → **Skrip** → beri nama `Permainan` → tempel isi |
 | 4 | `AI.gs` | Sama seperti di atas |
-| 5 | `Guru.gs` | Sama seperti di atas |
+| 5 | `Admin.gs` | Sama seperti di atas |
 | 6 | `Setup.gs` | Sama seperti di atas |
 | 7 | `DataAwal.gs` | Sama seperti di atas (wilayah, fakta, dan daftar materi) |
 | 8 | `BankSoal.gs` | Sama seperti di atas (berkas terbesar, berisi 330 soal contoh) |
@@ -39,29 +41,16 @@ Simpan setiap berkas dengan **Ctrl+S**.
 2. Izinkan akses: **Tinjau izin** → pilih akun → **Lanjutan** → **Buka ... (tidak aman)** → **Izinkan**. Peringatan ini wajar untuk aplikasi buatan sendiri.
 3. Tunggu sampai Log eksekusi menulis `SELESAI. Database: ...`
 
-`setup` membuat folder Drive "Ekspedisi Garuda Cilik", spreadsheet database dengan 15 tab, 330 soal contoh (dikelompokkan per materi dan per kelas), 8 materi pelajaran, 6 kelas contoh (1A sampai 6A, satu per tingkat), 18 siswa contoh (3 per kelas), akun admin, dan tiga tugas terjadwal (simpan antrean jawaban tiap 5 menit, tutup sesi harian, dan email rekap mingguan).
+`setup` membuat folder Drive "Ekspedisi Garuda Cilik", spreadsheet database dengan 15 tab, 330 soal contoh (dikelompokkan per materi dan per kelas), 8 materi pelajaran, Kelas 1 sampai Kelas 6 untuk umum, akun admin, dan tiga tugas terjadwal (simpan antrean jawaban tiap 5 menit, tutup sesi harian, dan email rekap mingguan ke admin). Tidak ada siswa contoh: pemain membuat profil sendiri di halaman game.
 
 ### A5. Catat akun admin
 Log eksekusi menampilkan:
 
 ```
-AKUN ADMIN  -> email: anda@sekolah.sch.id | kata sandi: (acak)
-Contoh siswa 1A (kode kelas SARANG1A): Adi | sandi: pisang, gajah, bintang (contoh)
-Contoh siswa 2A (kode kelas SARANG2A): Lala | sandi: kucing, ikan, bulan (contoh)
-Contoh siswa 3A (kode kelas SAYAP3A): Dimas | sandi: 2468 (contoh)
-... (18 baris, satu untuk setiap siswa contoh)
+AKUN ADMIN  -> email: anda@gmail.com | kata sandi: (acak)
+Segera ganti kata sandi admin setelah masuk ke panel admin (admin.html).
+Kelas 1 sampai Kelas 6 sudah siap. Pemain membuat profil sendiri di halaman game.
 ```
-
-| Kelas contoh | Jalur | Kode kelas | Siswa contoh |
-|---|---|---|---|
-| 1A | Sarang | SARANG1A (tidak perlu diketik) | Adi, Bunga, Citra |
-| 2A | Sarang | SARANG2A (tidak perlu diketik) | Lala, Made, Nur |
-| 3A | Sayap | SAYAP3A | Dimas, Eka, Fajar |
-| 4A | Sayap | SAYAP4A | Oka, Putri, Raka |
-| 5A | Angkasa | ANGKASA5A | Gita, Hana, Indra |
-| 6A | Angkasa | ANGKASA6A | Sekar, Tegar, Wulan |
-
-Sandi setiap siswa contoh dibuat acak dan hanya tertulis di Log eksekusi.
 
 Simpan kata sandi admin sekarang. Kata sandi ini hanya tampil sekali. Bila hilang, jalankan fungsi `resetSandiAdmin` untuk membuat kata sandi baru.
 
@@ -80,7 +69,7 @@ Buka `URL_EXEC?action=ping` di browser. Berhasil bila tampil teks yang diawali `
 ## B. Frontend (GitHub Pages)
 
 ### B1. Ekstrak ZIP
-Klik kanan `ekspedisi-garuda-cilik.zip` → **Extract All**. Hasilnya folder `ekspedisi-garuda-cilik` yang **langsung** berisi `index.html`, `guru.html`, folder `css`, dan folder `js`. **Folder inilah yang dikirim ke GitHub**, bukan folder induknya.
+Klik kanan `ekspedisi-garuda-cilik.zip` → **Extract All**. Hasilnya folder `ekspedisi-garuda-cilik` yang **langsung** berisi `index.html`, `admin.html`, folder `css`, dan folder `js`. **Folder inilah yang dikirim ke GitHub**, bukan folder induknya.
 
 ### B2. Isi `js/config.js`
 Buka `js/config.js` dengan Notepad, ganti `TEMPEL_URL_EXEC_DI_SINI` dengan URL `/exec` dari langkah A6, lalu simpan.
@@ -114,7 +103,7 @@ Baris yang tampil **harus** memuat `index.html`, `css`, dan `js`. Bila yang tamp
 ```
 git init
 git add .
-git commit -m "Ekspedisi Garuda Cilik v1.0.0"
+git commit -m "Ekspedisi Garuda Cilik v1.2.0"
 git branch -M main
 git remote add origin https://github.com/USERNAME/ekspedisi-garuda-cilik.git
 git push -u origin main
@@ -129,45 +118,67 @@ Di repository: **Settings** → **Pages** → Source **Deploy from a branch** �
 
 ## C. Masuk pertama (admin)
 
-1. Buka `https://USERNAME.github.io/ekspedisi-garuda-cilik/guru.html`, masuk dengan email dan kata sandi admin dari langkah A5.
+1. Buka `https://USERNAME.github.io/ekspedisi-garuda-cilik/admin.html`, masuk dengan **email admin** dan **kata sandi admin** dari langkah A5.
 2. **Akun saya** → ganti kata sandi.
-3. **Pengaturan** → isi nama sekolah dan tahun ajaran.
+3. **Pengaturan** → **Batas tuntas** (bawaan 75), dipakai di menu **Nilai & hasil** untuk menentukan siapa yang perlu remedial.
 4. **Pengaturan** → **Kunci API Gemini** (opsional, untuk Garuda Cilik): buat kunci gratis di https://aistudio.google.com/apikey, tempel, lalu **Simpan & uji kunci**. Tanpa kunci, Garuda Cilik tetap menjawab dengan fakta wilayah.
-5. **Guru & kelas** → tambah guru (sistem memberi kata sandi sementara) dan kelas. Kelas contoh 1A sampai 6A boleh diganti nama, diganti kode masuknya, atau dinonaktifkan.
-6. **Siswa** → pilih kelas → **Impor dari spreadsheet** (kolom Nama dan NIS) → **Cetak kartu**. Kartu berisi kode kelas dan PIN (kelas 3–6) atau 3 gambar sandi (kelas 1–2).
-7. **Pengaturan** → **Batas tuntas** (bawaan 75). Dipakai di menu **Nilai & hasil** untuk menentukan siapa yang perlu remedial.
-8. **Bank soal** → periksa 330 soal contoh. Tiap soal punya materi dan kelas (misalnya hanya kelas 1, atau semua kelas di jalurnya). Tambah soal sendiri, unggah foto atau rekam suara langsung dari form, atau buat draf dengan AI. **Daftar materi** untuk menambah bab pelajaran Anda.
-9. **Uji beban** (admin) → jalankan sekali di luar jam pelajaran dengan 30 siswa tiruan. Hasilnya **Siap dipakai satu kelas** berarti server Google Anda sanggup melayani satu kelas penuh. Data uji dihapus otomatis.
-10. Coba sebagai siswa di `https://USERNAME.github.io/ekspedisi-garuda-cilik/`.
+5. **Akun admin** → tambah admin lain bila perlu (sistem memberi kata sandi sementara). Semua admin punya hak yang sama.
+6. **Bank soal** → periksa 330 soal contoh. Tiap soal punya materi dan kelas (misalnya hanya kelas 1, atau semua kelas di jalurnya). Tambah soal sendiri, unggah foto atau rekam suara langsung dari form, atau buat draf dengan AI. **Daftar materi** untuk menambah bab pelajaran.
+7. **Uji beban** → jalankan sekali di luar jam sibuk dengan 30 pemain tiruan. Hasil **Siap dipakai satu kelas** berarti server Google Anda sanggup melayani ±30 pemain bersamaan. Data uji dihapus otomatis.
+8. Coba sebagai pemain di `https://USERNAME.github.io/ekspedisi-garuda-cilik/`: pilih kelas, isi nama dan asal sekolah, pilih avatar, lalu **Kepakkan Sayap!**. Catat kode pemain yang muncul.
 
-### Dipakai saat mengajar
+### Cara pemain masuk
 
-- **Tugas** → **Buat tugas**: pilih materi, wilayah, dan tenggat. Selama tugas berjalan, siswa hanya menjelajahi wilayah tugas dengan soal dari materi itu. Pratinjau di form menunjukkan jumlah soal tersedia per wilayah.
-- **Kelas sekarang**: kartu tiap siswa diperbarui tiap 10 detik (sedang menjawab, perlu dicek, selesai, belum masuk). Tombol **Minta siswa menunggu** membuat siswa yang masuk melihat layar "Siap terbang!" sampai Anda menekan **Buka permainan sekarang**. **Mode proyektor** memperbesar tampilan untuk layar kelas.
-- **Atur kelas**: buka wilayah bertahap, dan pilih papan skor yang dilihat siswa (semua, 5 besar, atau disembunyikan).
-- **Siswa** → **Edit**: atur **waktu tambahan** (1,5×, 2×, atau tanpa batas) dan **soal selalu dibacakan** untuk siswa yang membutuhkan.
-- **Nilai & hasil**: saring per tugas, materi, dan tanggal. Nilai = persentase jawaban benar, lengkap dengan nilai per materi, status tuntas/remedial, daftar siswa yang perlu remedial, unduh Excel (CSV), dan cetak rekap.
-- Siswa yang pernah salah menjawab mendapat tombol **Latihan soal yang salah** (tanpa poin) di layar akhir dan di daftar wilayah.
-- **Akun saya** → **Tes suara**: memeriksa apakah perangkat kelas punya suara Bahasa Indonesia untuk membacakan soal.
+- **Pertama kali**: pilih Kelas 1–6 → isi **Nama pemain** (wajib, cukup nama panggilan) dan **Asal sekolah** (boleh kosong) → pilih avatar → **Kepakkan Sayap!**. Muncul **kode pemain** 6 huruf, misalnya `K7M-2QX`.
+- **Kelas dikunci**: setelah profil dibuat, kelas tidak bisa diganti pemain sendiri agar papan skor adil. Admin bisa memindahkannya (misalnya naik kelas) di menu **Pemain** → **Edit**.
+- **Kembali di perangkat yang sama**: halaman depan langsung menampilkan **Lanjutkan sebagai** beserta nama pemain. Satu perangkat bisa menyimpan sampai 6 pemain (cocok untuk HP keluarga atau laptop sekolah).
+- **Di perangkat lain**: **Sudah punya kode pemain?** → ketik kodenya. Kode juga bisa dilihat lagi di menu **Koleksi** saat bermain.
+- **Lupa kode**: admin membuka **Pemain** → **Kode baru**. Kode lama langsung tidak berlaku.
+
+### Mengelola permainan
+
+- **Pemain**: cari per nama atau asal sekolah, ubah nama, pindah kelas, beri **waktu tambahan** (1,5×, 2×, tanpa batas) atau **soal selalu dibacakan**, **Sembunyikan** dari papan skor (misalnya nama yang tidak pantas), atau **Hapus**. Nama dengan kata kasar sudah ditolak otomatis saat pendaftaran.
+- **Misi**: arahkan semua pemain satu kelas ke materi dan wilayah tertentu sampai tenggat. Pratinjau di form menunjukkan jumlah soal tersedia per wilayah.
+- **Kelas sekarang**: pemain yang aktif 3 jam terakhir, diperbarui tiap 10 detik. **Jeda permainan** membuat pemain yang masuk melihat layar "Siap terbang!" sampai Anda menekan **Buka permainan sekarang**. **Mode proyektor** memperbesar tampilan.
+- **Atur kelas**: buka wilayah bertahap, dan pilih papan skor yang dilihat pemain (semua, 5 besar, atau disembunyikan).
+- **Nilai & hasil**: saring per misi, materi, asal sekolah, dan tanggal. Hanya pemain yang bermain di rentang itu yang tampil, lengkap dengan nilai per materi, status tuntas/remedial, unduh Excel (CSV), dan cetak rekap.
+- Pemain yang pernah salah menjawab mendapat tombol **Latihan soal yang salah** (tanpa poin).
+- **Akun saya** → **Tes suara**: memeriksa apakah perangkat punya suara Bahasa Indonesia untuk membacakan soal.
+
+### Privasi anak
+
+Papan skor bersifat umum. Form profil mengingatkan pemain memakai **nama panggilan saja**, nama tidak boleh berisi angka (mencegah nomor HP), dan admin bisa menyembunyikan atau menghapus pemain kapan saja. Asal sekolah boleh dikosongkan.
 
 ---
 
 ## D. Memperbarui
 
-### Dari versi 1.0 ke 1.1 (data lama tetap aman)
+### Ke versi 1.2 dari versi 1.0 atau 1.1 (data lama tetap tersimpan)
 
-1. Di Apps Script, ganti isi **7 berkas lama** dengan isi versi baru (`appsscript.json`, `Kode`, `Permainan`, `AI`, `Guru`, `Setup`, `DataAwal`).
-2. Tambah berkas baru: **+** → **Skrip** → beri nama `BankSoal` → tempel isinya → simpan.
-3. Buka `Setup.gs`, pilih fungsi **perbarui**, lalu klik **Jalankan**. Tunggu Log eksekusi menulis `PEMBARUAN SELESAI ke versi 1.1.0`. Fungsi ini menambah tab dan kolom baru, mengisi materi untuk soal lama, menambahkan 220 soal baru, memasang tugas terjadwal baru, dan tidak menghapus apa pun. Aman dijalankan lebih dari sekali.
-4. **Deploy** → **Kelola deployment** → ikon pensil → **Versi: Versi baru** → **Deploy**. URL `/exec` tetap sama.
-5. Ganti isi folder frontend Anda dengan isi ZIP baru, **kecuali** `js/config.js` (biarkan yang lama karena sudah berisi URL Anda), lalu `git add .` → `git commit -m "versi 1.1"` → `git push`.
-6. Masuk ke panel guru, buka **Uji beban** untuk memastikan server siap.
+1. Di Apps Script, **hapus berkas `Guru.gs`**: klik **⋮** di samping namanya → **Hapus**. Isinya sudah diganti `Admin.gs`; bila dibiarkan, Apps Script akan bingung karena ada fungsi ganda.
+2. Ganti isi berkas lama dengan versi baru: `appsscript.json`, `Kode`, `Permainan`, `AI`, `Setup`, `DataAwal` (dan `BankSoal` bila sudah ada).
+3. Tambah berkas baru: **+** → **Skrip** → `Admin` → tempel isinya. Dari versi 1.0, tambah juga `BankSoal`.
+4. Buka `Setup.gs`, pilih fungsi **perbarui**, lalu klik **Jalankan**. Tunggu Log eksekusi menulis `PEMBARUAN SELESAI ke versi 1.2.0`. Aman dijalankan lebih dari sekali.
+5. **Deploy** → **Kelola deployment** → ikon pensil → **Versi: Versi baru** → **Deploy**. URL `/exec` tetap sama.
+6. Di folder frontend, hapus `guru.html`, `js/guru.js`, dan `css/guru.css`. Salin isi ZIP baru ke folder itu **kecuali** `js/config.js` (biarkan yang lama karena sudah berisi URL Anda), lalu `git add .` → `git commit -m "versi 1.2"` → `git push`.
+7. Panel sekarang di `admin.html`. Masuk dengan email dan kata sandi admin yang lama.
+
+Yang dilakukan `perbarui`:
+
+| Bagian | Perubahan |
+| --- | --- |
+| Tab Guru | Berganti nama menjadi **Admin**. Akun berperan guru dinonaktifkan; admin tetap bisa masuk |
+| Kelas | **Kelas 1–6** umum dibuat. Kelas lama berkode (1A, 3B, dst.) dinonaktifkan, datanya tetap ada |
+| Siswa lama | Datanya tetap tersimpan, tetapi tidak bisa masuk dengan PIN lagi. Mereka membuat profil baru di halaman game |
+| Pengaturan | Nama sekolah dan tahun ajaran dihapus. Batas tuntas tetap |
+| Soal & materi | Dari versi 1.0: materi diisi untuk soal lama dan 220 soal baru ditambahkan |
+| Keamanan | Rahasia kode pemain dibuat di Script Properties |
 
 ### Perubahan rutin
 
 - **Backend berubah**: tempel isi baru → **Deploy** → **Kelola deployment** → ikon pensil → **Versi: Versi baru** → **Deploy**. URL `/exec` tetap sama.
 - **Frontend berubah**: dari folder `ekspedisi-garuda-cilik` jalankan `git add .` → `git commit -m "perubahan"` → `git push`. Tekan Ctrl+Shift+R bila tampilan masih versi lama.
-- **Awal semester baru**: **Arsip & data** → **Arsipkan sekarang**. Data permainan pindah ke spreadsheet arsip dan papan skor kembali kosong.
+- **Mulai musim baru**: **Arsip & data** → **Arsipkan sekarang**. Data permainan pindah ke spreadsheet arsip dan papan skor kembali kosong. Profil dan kode pemain tetap berlaku.
 
 ---
 
@@ -181,23 +192,28 @@ Di repository: **Settings** → **Pages** → Source **Deploy from a branch** �
 | "... is not defined" saat menjalankan setup | Ada berkas yang belum ditempel atau belum disimpan |
 | GitHub Pages 404 | `index.html` tidak berada di akar repository. Push ulang dari folder yang benar |
 | Halaman tanpa warna | Folder `css`/`js` tidak ikut. Jangan unggah lewat tombol "Upload files", gunakan `git push` |
-| "Server sedang sibuk" | Banyak siswa menekan tombol bersamaan. Tunggu beberapa detik; aplikasi mencoba ulang otomatis |
-| Siswa: "Akun terkunci" | PIN salah 5 kali. Guru membuka kunci di menu **Siswa** atau tunggu 10 menit |
+| "Server sedang sibuk" | Banyak pemain menekan tombol bersamaan. Tunggu beberapa detik; aplikasi mencoba ulang otomatis |
+| "Kode pemain tidak ditemukan" | Kode salah ketik, atau admin sudah membuat kode baru/menghapus pemain. Admin bisa membuat kode baru di menu **Pemain** |
+| "Terlalu banyak kode yang salah" | Lebih dari 60 kode salah dalam satu menit dari semua pemain (perlindungan tebak-tebakan). Tunggu 1 menit |
+| "Nama hanya boleh berisi huruf" / "Nama itu tidak bisa dipakai" | Nama berisi angka, simbol, atau kata kasar. Pakai nama panggilan biasa |
+| Pemain ingin pindah kelas | Kelas dikunci. Admin: **Pemain** → **Edit** → **Kelas** |
+| Panel guru (`guru.html`) tidak ada lagi | Sejak versi 1.2 panelnya `admin.html` dan hanya untuk admin |
 | Garuda Cilik hanya memberi fakta | Kunci API Gemini kosong atau salah, atau nama model tidak tersedia. Periksa di **Pengaturan** |
 | Narasi suara tidak terdengar | Periksa volume dan mode senyap. Di Android, pasang suara Bahasa Indonesia di Pengaturan → Teks ke ucapan |
 | Peta tampil datar (2D) | Mode ringan aktif otomatis di HP dengan memori kecil. Ubah lewat tombol peta di bilah atas |
 | Lupa kata sandi admin | Jalankan fungsi `resetSandiAdmin` di Apps Script, lalu lihat Log eksekusi |
 | `perbarui` gagal: "Urutan kolom tab … berubah" | Ada kolom yang dipindah atau disisipkan manual di spreadsheet. Kembalikan urutan kolom sesuai baris judul aslinya, lalu jalankan `perbarui` lagi |
-| Siswa terus melihat "Siap terbang!" | Guru belum menekan **Buka permainan sekarang** di menu **Kelas sekarang** |
-| Siswa tidak bisa membuka wilayah tertentu | Ada **Tugas** aktif yang membatasi wilayah. Ubah atau akhiri tugas di menu **Tugas** |
+| Pemain terus melihat "Siap terbang!" | Permainan kelasnya sedang dijeda. Admin menekan **Buka permainan sekarang** di menu **Kelas sekarang** |
+| Pemain tidak bisa membuka wilayah tertentu | Ada **Misi** aktif yang membatasi wilayah. Ubah atau akhiri misinya di menu **Misi** |
 | Nilai belum muncul segera | Jawaban disimpan lewat antrean agar server tidak macet. Membuka **Nilai & hasil** langsung menyimpan antrean; selebihnya tersimpan paling lambat 5 menit |
-| Hasil Uji beban "Lambat, tetapi berjalan" atau "Belum siap" | Coba lagi di luar jam sibuk. Saat mengajar, pakai **Minta siswa menunggu** lalu buka permainan agar siswa masuk bergelombang, atau gunakan akun Google Workspace sekolah |
+| Hasil Uji beban "Lambat, tetapi berjalan" atau "Belum siap" | Coba lagi di luar jam sibuk. Saat ramai, pakai **Jeda permainan** lalu buka lagi agar pemain masuk bergelombang, atau gunakan akun Google Workspace |
 | Unggah gambar ditolak "terlalu besar" | Gambar dikecilkan otomatis; bila masih ditolak, pakai foto dengan latar sederhana atau potong dulu. Rekaman suara maksimal 20 detik |
 
 ---
 
 ## F. Kuota yang perlu diketahui
 
-- Apps Script melayani maksimal 30 eksekusi bersamaan per pengguna. Versi 1.1 membuat jawaban yang bukan akhir wilayah tidak menyentuh spreadsheet sama sekali, dan hasil per wilayah disimpan lewat antrean, sehingga satu kelas (±30 siswa) dapat bermain bersamaan. Pastikan dengan menu **Uji beban** di server Anda sendiri.
+- Apps Script melayani maksimal 30 eksekusi bersamaan per pengguna. Jawaban yang bukan akhir wilayah tidak menyentuh spreadsheet sama sekali, dan hasil per wilayah disimpan lewat antrean, sehingga ±30 pemain dapat bermain bersamaan. Pastikan dengan menu **Uji beban** di server Anda sendiri.
+- Pendaftaran profil dibatasi 120 pemain baru per menit untuk menahan banjir pendaftaran palsu.
 - Antrean memakai Script Properties (batas 50.000 baca/tulis per hari untuk akun biasa), cukup untuk beberapa kelas per hari.
 - Akun Gmail biasa: 20.000 panggilan AI per hari dan email ke 100 penerima per hari. Akun Google Workspace memiliki kuota lebih besar.

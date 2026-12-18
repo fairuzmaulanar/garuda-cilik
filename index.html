@@ -27,40 +27,56 @@
     <p class="intro">Terbang bersama Garuda Cilik ke penjuru Indonesia. Jawab soal di setiap wilayah, kumpulkan bulu, dan lengkapi sayap Garuda.</p>
 
     <form id="fMasuk" class="kartu kartu-masuk" autocomplete="off" novalidate>
-      <div class="langkah" id="lKelas">
-        <label for="iKelas">Kelasmu</label>
-        <select id="iKelas" required disabled><option value="">Memuat kelas...</option></select>
-      </div>
-
-      <div class="langkah" id="lKode" hidden>
-        <label for="iKode">Kode kelas</label>
-        <div class="baris-input">
-          <input id="iKode" type="text" autocapitalize="characters" spellcheck="false" placeholder="Tanyakan pada gurumu" maxlength="20">
-          <button type="button" id="bKode" class="tombol sekunder">Lanjut</button>
+      <!-- Pemain yang pernah bermain di perangkat ini -->
+      <div class="langkah" id="lTersimpan" hidden>
+        <p class="label">Lanjutkan sebagai</p>
+        <div id="daftarProfil" class="daftar-profil"></div>
+        <div class="baris-tautan">
+          <button type="button" id="bPemainBaru" class="tautan">+ Pemain baru</button>
+          <button type="button" id="bPakaiKode" class="tautan">Pakai kode pemain</button>
         </div>
       </div>
 
-      <div class="langkah" id="lNama" hidden>
-        <p class="label" id="labelNama">Pilih namamu</p>
-        <div id="daftarNama" class="daftar-nama"></div>
+      <!-- Langkah 1: pilih kelas -->
+      <div class="langkah" id="lKelas" hidden>
+        <p class="label" id="labelKelas">Kamu kelas berapa?</p>
+        <div class="pilih-kelas" id="pilihKelas"><p class="kosong">Memuat kelas...</p></div>
+        <div class="baris-tautan">
+          <button type="button" id="bPunyaKode" class="tautan">Sudah punya kode pemain?</button>
+          <button type="button" id="bKeTersimpan" class="tautan" hidden>Kembali</button>
+        </div>
       </div>
 
-      <div class="langkah" id="lSandi" hidden>
-        <div class="siapa" id="siapa"></div>
-        <div id="sandiAngka">
-          <label for="iPin">PIN 4 angka</label>
-          <input id="iPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••">
+      <!-- Langkah 2: profil pemain -->
+      <div class="langkah" id="lProfil" hidden>
+        <div class="kelas-terpilih">
+          <span class="kt-angka" id="ktAngka" aria-hidden="true"></span>
+          <div><b id="ktKelas"></b><small id="ktJalur"></small></div>
+          <button type="button" id="bGantiKelas" class="tautan">Ganti kelas</button>
         </div>
-        <div id="sandiGambar" hidden>
-          <p class="label">Ketuk 3 gambar rahasiamu</p>
-          <div class="titik-sandi" id="titikSandi" aria-live="polite"></div>
-          <div class="papan-gambar" id="papanGambar"></div>
-        </div>
+        <label for="iNama">Nama pemain <span class="wajib">wajib diisi</span></label>
+        <input id="iNama" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="Nama panggilanmu" enterkeyhint="next">
+        <p class="bantu">Cukup nama panggilan, tidak perlu nama lengkap. Nama ini tampil di papan skor.</p>
+        <label for="iSekolah">Asal sekolah</label>
+        <input id="iSekolah" type="text" maxlength="40" autocomplete="off" placeholder="Contoh: SD Negeri 1 Merdeka" enterkeyhint="done">
+        <p class="label label-avatar">Pilih avatar</p>
+        <div class="pilih-avatar" id="pilihAvatar" role="radiogroup" aria-label="Pilih avatar"></div>
+        <p class="catatan-kunci"><span aria-hidden="true">🔒</span> Kelas tidak bisa diganti setelah profil dibuat, supaya papan skor tetap adil.</p>
         <button type="submit" id="bMasuk" class="tombol utama besar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7 L2 3 L6 11 L1 14 L10 13 L12 20 L14 13 L23 14 L18 11 L22 3 Z" fill="currentColor"/></svg>
           <span>Kepakkan Sayap!</span>
         </button>
-        <button type="button" id="bGantiNama" class="tautan">Bukan aku, ganti nama</button>
+      </div>
+
+      <!-- Masuk dengan kode pemain -->
+      <div class="langkah" id="lKodePemain" hidden>
+        <label for="iKodePemain">Kode pemain</label>
+        <div class="baris-input">
+          <input id="iKodePemain" type="text" maxlength="9" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABC-DEF" enterkeyhint="go">
+          <button type="button" id="bKodePemain" class="tombol sekunder">Masuk</button>
+        </div>
+        <p class="bantu">Kode 6 huruf dan angka yang muncul saat profilmu dibuat. Dengan kode ini kamu bisa lanjut bermain di HP atau laptop lain.</p>
+        <button type="button" id="bKembaliKelas" class="tautan">Belum punya kode? Buat profil baru</button>
       </div>
       <p class="pesan-galat" id="galatMasuk" role="alert"></p>
     </form>
@@ -70,7 +86,7 @@
       <li><b>02</b><span>Jawab soal dan baca pembahasannya.</span></li>
       <li><b>03</b><span>Kumpulkan bulu sampai sayap Garuda lengkap.</span></li>
     </ol>
-    <p class="kaki"><span id="kakiSekolah"></span><a href="guru.html">Panel guru</a></p>
+    <p class="kaki"><span id="kakiInfo">Gratis untuk semua · Kelas 1–6</span><a href="admin.html">Admin</a></p>
   </section>
 
   <aside class="kolom-kanan kartu papan" aria-labelledby="hPapan">
@@ -105,12 +121,12 @@
 
 <div id="petunjukPeta" class="petunjuk-peta" hidden aria-live="polite"></div>
 
-<!-- Menunggu aba-aba guru -->
+<!-- Menunggu permainan dibuka admin -->
 <section id="tunggu" class="layar-tunggu" hidden aria-live="polite" aria-labelledby="tungguJudul">
   <div class="kartu tunggu-kartu">
     <div class="tunggu-garuda" aria-hidden="true"><span></span></div>
     <h2 id="tungguJudul">Siap terbang!</h2>
-    <p id="tungguPesan">Gurumu belum membuka permainan. Tunggu aba-aba ya!</p>
+    <p id="tungguPesan">Permainan untuk kelasmu sedang dijeda sebentar. Tunggu ya!</p>
     <p class="tunggu-kecil" id="tungguInfo">Layar ini akan terbuka sendiri.</p>
     <div class="aksi"><button type="button" id="tCoba" class="tombol sekunder">Cek sekarang</button><button type="button" id="tKeluar" class="tautan">Keluar</button></div>
   </div>
@@ -188,6 +204,7 @@
   <button type="button" class="tutup" data-tutup="koleksi" aria-label="Tutup">×</button>
   <h2 id="koleksiJudul">Koleksi bulumu</h2>
   <p class="koleksi-sub" id="koleksiSub"></p>
+  <p class="kode-saya" id="kKode" hidden></p>
   <div id="koleksiSayap" class="sayap-wadah"></div>
   <ul id="koleksiDaftar" class="koleksi-daftar"></ul>
 </section>

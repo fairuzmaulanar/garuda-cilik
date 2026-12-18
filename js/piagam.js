@@ -136,7 +136,7 @@
     c.fillStyle = '#1F2B4D';
     c.font = '400 22px "Space Mono", monospace';
     if ('letterSpacing' in c) c.letterSpacing = '5px';
-    c.fillText(('Ekspedisi Garuda Cilik  ·  ' + (p.sekolah || '')).toUpperCase(), W / 2, 150);
+    c.fillText(('Ekspedisi Garuda Cilik' + (p.sekolah ? '  ·  ' + p.sekolah : '')).toUpperCase(), W / 2, 150);
     if ('letterSpacing' in c) c.letterSpacing = '0px';
     c.font = '600 92px Fraunces, Georgia, serif';
     c.fillText('Piagam Ekspedisi', W / 2, 252);
@@ -159,7 +159,8 @@
     c.beginPath(); c.moveTo(W / 2 - lebarNama / 2, 772); c.lineTo(W / 2 + lebarNama / 2, 772); c.stroke();
     c.font = '400 28px Lexend, sans-serif';
     c.fillStyle = '#5A6278';
-    c.fillText('Kelas ' + (p.kelas || '') + (p.jalurNama ? '  ·  ' + p.jalurNama : ''), W / 2, 820);
+    var kls = String(p.kelas || '');
+    c.fillText((/^kelas/i.test(kls) ? kls : 'Kelas ' + kls) + (p.jalurNama ? '  ·  ' + p.jalurNama : ''), W / 2, 820);
     c.fillStyle = '#1F2B4D';
     c.font = '400 31px Lexend, sans-serif';
     bungkus(c, 'telah menuntaskan ekspedisi ke ' + p.jumlahWilayah + ' wilayah Nusantara, mengumpulkan semua bulu sayap Garuda, dan meraih pangkat ' +
@@ -183,7 +184,7 @@
     c.beginPath(); c.moveTo(150, 1120); c.lineTo(470, 1120); c.stroke();
     c.font = '400 22px Lexend, sans-serif';
     c.fillStyle = '#5A6278';
-    c.fillText('Wali kelas', 150, 1150);
+    c.fillText('Pendamping belajar', 150, 1150);
 
     // QR verifikasi
     var url = urlVerifikasi(p);

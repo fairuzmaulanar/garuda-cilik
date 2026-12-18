@@ -51,7 +51,7 @@
     return new Promise(function (selesai) {
       var m = $('#modal');
       $('#mJudul').textContent = o.judul;
-      $('#mIsi').textContent = o.isi;
+      if (o.html) $('#mIsi').innerHTML = o.html; else $('#mIsi').textContent = o.isi;
       $('#mYa').textContent = o.ya || 'Ya';
       $('#mTidak').hidden = o.tanpaBatal;
       m.hidden = false;
@@ -68,7 +68,7 @@
   var BOOT = null, SISWA = null, SESI = null, Q = null, AKHIR = null;
   var KOLEKSI = { bulu: [], emas: [] };
   var WIL = {}, WIL_JALUR = [], WIL_AKTIF = null, CHAT_W = null;
-  var PILIH = { kelas: null, siswa: null, tipe: 'angka', sandi: [] };
+  var PILIH = { kelas: null, avatar: null };
   var TUNGGU_T = null, LATIHAN = null, SUARA_DICEK = false, PERTAMA_MULAI = true;
   var KUNCI_LOKAL = 'egc_sesi_v1';
 
@@ -83,6 +83,35 @@
     return null;
   }
   function hapusLokal() { try { localStorage.removeItem(KUNCI_LOKAL); } catch (e) { } }
+
+  // Profil pemain yang pernah bermain di perangkat ini (maksimal 6), beserta kode pemainnya.
+  var KUNCI_PROFIL = 'egc_profil_v1';
+  function profilTersimpan() {
+    try {
+      var a = JSON.parse(localStorage.getItem(KUNCI_PROFIL) || '[]');
+      return Array.isArray(a) ? a.filter(function (p) { return p && p.kode && p.id; }) : [];
+    } catch (e) { return []; }
+  }
+  function simpanProfilLokal(p) {
+    var a = profilTersimpan().filter(function (x) { return x.id !== p.id; });
+    a.unshift(p);
+    try { localStorage.setItem(KUNCI_PROFIL, JSON.stringify(a.slice(0, 6))); } catch (e) { }
+  }
+  function hapusProfilLokal(id) {
+    try { localStorage.setItem(KUNCI_PROFIL, JSON.stringify(profilTersimpan().filter(function (x) { return x.id !== id; }))); } catch (e) { }
+  }
+  function kodeTampil(k) {
+    k = String(k || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return k.length === 6 ? k.slice(0, 3) + '-' + k.slice(3) : k;
+  }
+  function profilDari(r, kode) {
+    return { id: r.siswa.id, kode: kodeTampil(kode), nama: r.siswa.nama, avatar: r.siswa.avatar, kelas: r.siswa.kelas,
+      kelasId: r.siswa.kelasId, jalur: r.siswa.jalur, sekolah: r.siswa.sekolah || '', t: Date.now() };
+  }
+  function kodeSaya() {
+    var p = profilTersimpan().filter(function (x) { return SISWA && x.id === SISWA.id; })[0];
+    return p ? p.kode : '';
+  }
 
   function namaJalur(kode) {
     var j = (BOOT && BOOT.jalur || []).filter(function (x) { return x.kode === kode; })[0];
@@ -121,7 +150,8 @@
 
     if (!API.siap()) {
       tampilGalatMasuk('Alamat server belum diisi. Admin perlu menempel URL Web App (/exec) di berkas js/config.js.');
-      $('#iKelas').innerHTML = '<option>Server belum diatur</option>';
+      $('#lKelas').hidden = false;
+      $('#pilihKelas').innerHTML = '<p class="kosong">Server belum diatur.</p>';
       $('#papanList').innerHTML = '<li class="kosong">Server belum diatur.</li>';
       return;
     }
@@ -129,6 +159,8 @@
       BOOT = await API.call('boot');
     } catch (e) {
       tampilGalatMasuk(e.message + ' Coba muat ulang halaman.');
+      $('#lKelas').hidden = false;
+      $('#pilihKelas').innerHTML = '';
       $('#papanList').innerHTML = '<li class="kosong">Gagal memuat papan skor.</li>';
       return;
     }
@@ -142,6 +174,8 @@
       SISWA = lokal.siswa;
       KOLEKSI = lokal.koleksi || KOLEKSI;
       await masukPermainan();
+      // Sesi lama yang tidak berlaku lagi (misalnya profil dihapus admin) tidak dicoba terus-menerus.
+      if (!SESI && $('#tunggu').hidden) { hapusLokal(); API.token = null; SISWA = null; }
     }
   }
 
@@ -151,19 +185,19 @@
   // LAYAR MASUK
   // ============================================================
   function isiLayarMasuk() {
-    $('#kicker').textContent = 'EKSPEDISI · ' + String(BOOT.sekolah).toUpperCase();
-    $('#kakiSekolah').textContent = BOOT.sekolah + (BOOT.tahun ? ' · ' + BOOT.tahun : '');
-    if (API.demo) $('#kakiSekolah').textContent += ' · MODE DEMO';
-    var sel = $('#iKelas');
-    var html = '<option value="">Pilih kelas</option>';
+    if (API.demo) $('#kakiInfo').textContent = 'Gratis untuk semua · Kelas 1–6 · MODE DEMO';
+    var html = '';
     BOOT.jalur.forEach(function (j) {
       var ks = BOOT.kelas.filter(function (k) { return k.jalur === j.kode; });
       if (!ks.length) return;
-      html += '<optgroup label="' + esc(j.nama + ' · kelas ' + j.kelasMin + '–' + j.kelasMax) + '">' +
-        ks.map(function (k) { return '<option value="' + esc(k.id) + '">Kelas ' + esc(k.nama) + '</option>'; }).join('') + '</optgroup>';
+      html += '<div class="grup-kelas ' + esc(j.kode) + '"><div class="gk-jalur"><span>Jalur</span><b>' + esc(j.nama.replace('Jalur ', '')) + '</b></div>' +
+        ks.map(function (k) {
+          return '<button type="button" class="kelas-btn" data-k="' + esc(k.id) + '" aria-label="' + esc(k.nama) + '"><b>' + esc(k.tingkat) + '</b>' + esc(k.nama) + '</button>';
+        }).join('') + '</div>';
     });
-    sel.innerHTML = html;
-    sel.disabled = false;
+    $('#pilihKelas').innerHTML = html || '<p class="kosong">Belum ada kelas yang dibuka.</p>';
+    $$('#pilihKelas .kelas-btn').forEach(function (b) { b.onclick = function () { pilihKelas(b.dataset.k); }; });
+    try { $('#iSekolah').value = localStorage.getItem('egc_sekolah') || ''; } catch (e) { }
     var tab = $('#tabJalur');
     tab.innerHTML = BOOT.jalur.map(function (j) {
       return '<button type="button" role="tab" data-j="' + esc(j.kode) + '" aria-selected="false">' + esc(j.nama.replace('Jalur ', '')) + '</button>';
@@ -171,6 +205,138 @@
     var awal = 'angkasa';
     try { awal = localStorage.getItem('egc_tab') || awal; } catch (e) { }
     muatPapan(awal);
+    layarAwal();
+  }
+
+  function tampilLangkah(id) {
+    ['lTersimpan', 'lKelas', 'lProfil', 'lKodePemain'].forEach(function (x) { $('#' + x).hidden = x !== id; });
+    tampilGalatMasuk('');
+  }
+
+  /** Ada pemain tersimpan di perangkat ini: tampilkan daftarnya. Kalau tidak: langsung pilih kelas. */
+  function layarAwal() {
+    var n = renderTersimpan();
+    $('#bKeTersimpan').hidden = !n;
+    tampilLangkah(n ? 'lTersimpan' : 'lKelas');
+  }
+
+  function renderTersimpan() {
+    var a = profilTersimpan();
+    $('#daftarProfil').innerHTML = a.map(function (p) {
+      return '<div class="profil-baris"><button type="button" class="profil-btn" data-id="' + esc(p.id) + '">' +
+        '<span class="av" aria-hidden="true">' + esc(p.avatar || '🦅') + '</span>' +
+        '<span><b>' + esc(p.nama) + '</b><small>' + esc(p.kelas + (p.sekolah ? ' · ' + p.sekolah : '')) + '</small></span>' +
+        '<span class="panah" aria-hidden="true">›</span></button>' +
+        '<button type="button" class="profil-hapus" data-hapus="' + esc(p.id) + '" aria-label="Hapus ' + esc(p.nama) + ' dari perangkat ini" title="Hapus dari perangkat ini">×</button></div>';
+    }).join('');
+    $$('#daftarProfil .profil-btn').forEach(function (b, i) {
+      b.onclick = function () { masukDenganKode(a[i].kode, b); };
+    });
+    $$('#daftarProfil .profil-hapus').forEach(function (b, i) {
+      b.onclick = async function () {
+        var p = a[i];
+        var ya = await modal({
+          judul: 'Hapus ' + p.nama + ' dari perangkat ini?',
+          html: 'Profil dan skornya tetap tersimpan. Catat kodenya bila ingin bermain lagi:<span class="kode-besar">' + esc(p.kode) + '</span>',
+          ya: 'Hapus dari perangkat'
+        });
+        if (!ya) return;
+        hapusProfilLokal(p.id);
+        layarAwal();
+      };
+    });
+    return a.length;
+  }
+
+  function pilihKelas(id) {
+    var k = BOOT.kelas.filter(function (x) { return x.id === id; })[0];
+    if (!k) return;
+    PILIH.kelas = k;
+    muatPapan(k.jalur);
+    $('.kelas-terpilih').className = 'kelas-terpilih ' + k.jalur;
+    $('#ktAngka').textContent = k.tingkat;
+    $('#ktKelas').textContent = k.nama;
+    $('#ktJalur').textContent = namaJalur(k.jalur);
+    if (!PILIH.avatar) PILIH.avatar = BOOT.avatar[Math.floor(Math.random() * BOOT.avatar.length)].emoji;
+    renderAvatar();
+    tampilLangkah('lProfil');
+    $('#iNama').focus();
+    if (k.jalur === 'sarang') Suara.bacakan('Tulis namamu, lalu pilih hewan yang kamu suka.');
+  }
+
+  function renderAvatar() {
+    $('#pilihAvatar').innerHTML = BOOT.avatar.map(function (a) {
+      return '<button type="button" class="av-btn" role="radio" aria-checked="' + (PILIH.avatar === a.emoji ? 'true' : 'false') + '" data-av="' + esc(a.emoji) + '">' +
+        '<span aria-hidden="true">' + esc(a.emoji) + '</span>' + esc(a.nama) + '</button>';
+    }).join('');
+    $$('#pilihAvatar .av-btn').forEach(function (b) {
+      b.onclick = function () {
+        PILIH.avatar = b.dataset.av;
+        Suara.tik();
+        $$('#pilihAvatar .av-btn').forEach(function (x) { x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
+      };
+    });
+  }
+
+  function tampilKode(kode, nama) {
+    return modal({
+      judul: 'Ini kode pemainmu, ' + nama + '!',
+      html: '<span class="kode-besar">' + esc(kode) + '</span>Catat atau foto kode ini. Dengan kode ini kamu bisa lanjut bermain di HP atau laptop lain. Kode ini juga bisa dilihat lagi di menu Koleksi.',
+      ya: 'Sudah kucatat, ayo terbang!',
+      tanpaBatal: true
+    });
+  }
+
+  async function kirimDaftar(e) {
+    if (e) e.preventDefault();
+    if ($('#lProfil').hidden) {
+      if (!$('#lKodePemain').hidden) $('#bKodePemain').click();
+      return;
+    }
+    if (!PILIH.kelas) { tampilLangkah('lKelas'); return; }
+    var nama = $('#iNama').value.trim().replace(/\s+/g, ' ');
+    if (nama.length < 2) { tampilGalatMasuk('Tulis namamu dulu ya, minimal 2 huruf.'); $('#iNama').focus(); return; }
+    var sekolah = $('#iSekolah').value.trim().replace(/\s+/g, ' ');
+    var b = $('#bMasuk');
+    b.disabled = true;
+    b.lastElementChild.textContent = 'Menyiapkan sayap...';
+    tampilGalatMasuk('');
+    try {
+      var r = await API.call('daftar', { kelasId: PILIH.kelas.id, nama: nama, sekolah: sekolah, avatar: PILIH.avatar });
+      simpanProfilLokal(profilDari(r, r.kode));
+      try { localStorage.setItem('egc_sekolah', sekolah); } catch (x) { }
+      $('#iNama').value = '';
+      await tampilKode(r.kode, r.siswa.nama);
+      await setelahMasuk(r);
+    } catch (err) {
+      tampilGalatMasuk(err.message);
+      if (err.code === 'NAMA') $('#iNama').focus();
+    } finally {
+      b.disabled = false;
+      b.lastElementChild.textContent = 'Kepakkan Sayap!';
+    }
+  }
+
+  async function masukDenganKode(kode, tombol) {
+    tampilGalatMasuk('');
+    if (tombol) tombol.disabled = true;
+    try {
+      var r = await API.call('masukKode', { kode: kode });
+      simpanProfilLokal(profilDari(r, kode));
+      await setelahMasuk(r);
+    } catch (err) {
+      tampilGalatMasuk(err.message);
+    } finally {
+      if (tombol) tombol.disabled = false;
+    }
+  }
+
+  async function setelahMasuk(r) {
+    API.token = r.token;
+    SISWA = r.siswa;
+    KOLEKSI = r.koleksi || { bulu: [], emas: [] };
+    simpanLokal();
+    await masukPermainan();
   }
 
   async function muatPapan(jalur) {
@@ -180,7 +346,7 @@
     ul.innerHTML = '<li class="kosong">Memuat...</li>';
     try {
       var d = await API.call('papan', { jalur: jalur });
-      ul.innerHTML = barisPapan(d.sekolah, true) || '<li class="kosong">Belum ada skor. Jadilah penjelajah pertama!</li>';
+      ul.innerHTML = barisPapan(d.semua, true) || '<li class="kosong">Belum ada skor. Jadilah penjelajah pertama!</li>';
     } catch (e) {
       ul.innerHTML = '<li class="kosong">' + esc(e.message) + '</li>';
     }
@@ -190,132 +356,9 @@
     return (arr || []).map(function (t, i) {
       return '<li' + (namaSaya && t.nama === namaSaya ? ' class="saya"' : '') + '><span class="no">' + String(i + 1).padStart(2, '0') + '</span>' +
         '<span class="av" aria-hidden="true">' + esc(t.avatar || '🦅') + '</span>' +
-        '<span class="nm">' + esc(t.nama) + (denganKelas ? '<small>' + esc(t.kelas) + '</small>' : '') + '</span>' +
+        '<span class="nm">' + esc(t.nama) + (denganKelas || t.sekolah ? '<small>' + esc([denganKelas ? t.kelas : '', t.sekolah || ''].filter(String).join(' · ')) + '</small>' : '') + '</span>' +
         '<span class="sk">' + angka(t.skor) + '</span></li>';
     }).join('');
-  }
-
-  function resetLangkah(dari) {
-    var urut = ['lKode', 'lNama', 'lSandi'];
-    urut.slice(urut.indexOf(dari)).forEach(function (id) { $('#' + id).hidden = true; });
-    tampilGalatMasuk('');
-  }
-
-  async function pilihKelas() {
-    var id = $('#iKelas').value;
-    resetLangkah('lKode');
-    PILIH.kelas = null;
-    if (!id) return;
-    var k = BOOT.kelas.filter(function (x) { return x.id === id; })[0];
-    PILIH.kelas = k;
-    muatPapan(k.jalur);
-    if (k.jalur === 'sarang') {
-      await muatNama('');
-    } else {
-      $('#lKode').hidden = false;
-      $('#iKode').value = '';
-      $('#iKode').focus();
-    }
-  }
-
-  async function muatNama(kode) {
-    var b = $('#bKode');
-    b.disabled = true;
-    tampilGalatMasuk('');
-    try {
-      var d = await API.call('siswaKelas', { kelasId: PILIH.kelas.id, kode: kode });
-      PILIH.tipe = d.tipe;
-      var wadah = $('#daftarNama');
-      $('#labelNama').textContent = d.tipe === 'gambar' ? 'Ketuk namamu' : 'Pilih namamu';
-      if (!d.siswa.length) {
-        wadah.innerHTML = '<p class="kosong">Belum ada siswa di kelas ini. Minta gurumu menambahkan namamu.</p>';
-      } else {
-        wadah.innerHTML = d.siswa.map(function (s) {
-          return '<button type="button" class="nama-btn" data-id="' + esc(s.id) + '"><span class="av" aria-hidden="true">' + esc(s.avatar) + '</span><span>' + esc(s.nama) + '</span></button>';
-        }).join('');
-        $$('.nama-btn', wadah).forEach(function (btn, i) {
-          btn.onclick = function () { pilihNama(d.siswa[i]); };
-        });
-      }
-      $('#lNama').hidden = false;
-      if (d.tipe === 'gambar') Suara.bacakan('Ketuk namamu.');
-    } catch (e) {
-      tampilGalatMasuk(e.message);
-    } finally {
-      b.disabled = false;
-    }
-  }
-
-  function pilihNama(s) {
-    PILIH.siswa = s;
-    PILIH.sandi = [];
-    $('#lNama').hidden = true;
-    $('#lSandi').hidden = false;
-    $('#siapa').innerHTML = '<span class="av" aria-hidden="true">' + esc(s.avatar) + '</span><div><b>Halo, ' + esc(s.nama) + '!</b><small>Kelas ' + esc(PILIH.kelas.nama) + ' · ' + esc(namaJalur(PILIH.kelas.jalur)) + '</small></div>';
-    var gb = PILIH.tipe === 'gambar';
-    $('#sandiAngka').hidden = gb;
-    $('#sandiGambar').hidden = !gb;
-    tampilGalatMasuk('');
-    if (gb) {
-      renderSandiGambar();
-      Suara.bacakan('Halo ' + s.nama + '! Ketuk tiga gambar rahasiamu.');
-    } else {
-      $('#iPin').value = '';
-      $('#iPin').focus();
-    }
-  }
-
-  function renderSandiGambar() {
-    var gb = BOOT.sandiGambar;
-    $('#titikSandi').innerHTML = [0, 1, 2].map(function (i) {
-      var x = PILIH.sandi[i];
-      return '<span class="' + (x !== undefined ? 'isi' : '') + '">' + (x !== undefined ? gb[x].emoji : '') + '</span>';
-    }).join('');
-    $('#papanGambar').innerHTML = gb.map(function (g, i) {
-      return '<button type="button" data-i="' + i + '" aria-label="' + esc(g.nama) + '"' + (PILIH.sandi.indexOf(i) >= 0 ? ' disabled' : '') + '>' + g.emoji + '<small>' + esc(g.nama) + '</small></button>';
-    }).join('');
-    $$('#papanGambar button').forEach(function (b) {
-      b.onclick = function () {
-        if (PILIH.sandi.length >= 3) return;
-        Suara.tik();
-        PILIH.sandi.push(Number(b.dataset.i));
-        renderSandiGambar();
-        if (PILIH.sandi.length === 3) kirimMasuk();
-      };
-    });
-  }
-
-  async function kirimMasuk(e) {
-    if (e) e.preventDefault();
-    if (!PILIH.siswa) return;
-    var sandi = PILIH.tipe === 'gambar' ? PILIH.sandi.join('-') : $('#iPin').value.trim();
-    if (PILIH.tipe === 'gambar' && PILIH.sandi.length < 3) { tampilGalatMasuk('Ketuk 3 gambar dulu ya.'); return; }
-    if (PILIH.tipe !== 'gambar' && !/^\d{4}$/.test(sandi)) { tampilGalatMasuk('PIN terdiri dari 4 angka.'); return; }
-    var b = $('#bMasuk');
-    b.disabled = true;
-    b.lastElementChild.textContent = 'Menyiapkan sayap...';
-    tampilGalatMasuk('');
-    try {
-      var r = await API.call('masuk', { siswaId: PILIH.siswa.id, sandi: sandi });
-      API.token = r.token;
-      SISWA = r.siswa;
-      KOLEKSI = r.koleksi || { bulu: [], emas: [] };
-      simpanLokal();
-      await masukPermainan();
-    } catch (err) {
-      tampilGalatMasuk(err.message);
-      if (PILIH.tipe === 'gambar') {
-        PILIH.sandi = [];
-        renderSandiGambar();
-        Suara.bacakan('Sandinya belum tepat. Coba lagi ya.');
-      } else {
-        $('#iPin').value = '';
-        $('#iPin').focus();
-      }
-    } finally {
-      b.disabled = false;
-      b.lastElementChild.textContent = 'Kepakkan Sayap!';
-    }
   }
 
   // ============================================================
@@ -356,15 +399,15 @@
     renderHud();
     var tuntas = WIL_JALUR.filter(function (w) { return SESI.wilayah[w.kode] && SESI.wilayah[w.kode].tuntas; }).length;
     var pesan = SESI.lanjut && tuntas ? 'Lanjutkan ekspedisimu! ' + tuntas + ' bulu sudah terkumpul.' :
-      SESI.tugas ? 'Ada tugas dari gurumu! Jelajahi wilayah yang menyala di peta.' : 'Ketuk wilayah di peta untuk mulai terbang.';
+      SESI.tugas ? 'Ada misi khusus! Jelajahi wilayah yang menyala di peta.' : 'Ketuk wilayah di peta untuk mulai terbang.';
     petunjukPeta(pesan);
     renderTugas();
-    if (SESI.tugasBaru) toast('Gurumu memberi tugas baru: ' + SESI.tugas.judul, false, 6000);
-    if (sarang()) Suara.bacakan('Halo ' + SISWA.nama + '! ' + (SESI.tugas ? 'Ada tugas dari gurumu. ' : '') + 'Ketuk pulau di peta untuk terbang bersama Garuda Cilik.');
+    if (SESI.tugasBaru) toast('Ada misi baru: ' + SESI.tugas.judul, false, 6000);
+    if (sarang()) Suara.bacakan('Halo ' + SISWA.nama + '! ' + (SESI.tugas ? 'Ada misi khusus untukmu. ' : '') + 'Ketuk pulau di peta untuk terbang bersama Garuda Cilik.');
     cekSuara();
   }
 
-  // ---------- Menunggu aba-aba guru ----------
+  // ---------- Menunggu permainan dibuka admin ----------
   function tampilTunggu(pesan) {
     var b = document.body;
     b.classList.remove('tampil-masuk');
@@ -385,15 +428,15 @@
     $('#hTugas').hidden = !t;
     if (!t) return;
     var sisa = t.wilayah.filter(function (k) { return !statusWilayah(k).tuntas; }).length;
-    $('#hTugasJudul').textContent = 'Tugas: ' + t.judul;
-    $('#hTugasTenggat').textContent = (sisa ? sisa + ' dari ' + t.wilayah.length + ' wilayah lagi' : 'Semua wilayah tugas tuntas!') + ' · sampai ' + tglTenggat(t.tenggat);
+    $('#hTugasJudul').textContent = 'Misi: ' + t.judul;
+    $('#hTugasTenggat').textContent = (sisa ? sisa + ' dari ' + t.wilayah.length + ' wilayah lagi' : 'Semua wilayah misi tuntas!') + ' · sampai ' + tglTenggat(t.tenggat);
   }
 
   function cekSuara() {
     if (SUARA_DICEK || !SESI || !SESI.aturan.narasi) return;
     SUARA_DICEK = true;
     Suara.cekIndonesia(function (ada) {
-      if (!ada) toast('Suara bahasa Indonesia belum terpasang di perangkat ini, jadi soal dibacakan dengan suara lain. Minta gurumu memeriksa pengaturan suara.', true, 8000);
+      if (!ada) toast('Suara bahasa Indonesia belum terpasang di perangkat ini, jadi soal dibacakan dengan suara lain. Minta orang dewasa di dekatmu memeriksa pengaturan suara.', true, 8000);
     });
   }
 
@@ -427,7 +470,7 @@
   function renderHud(naikSkor) {
     $('#hAvatar').textContent = SISWA.avatar || '🦅';
     $('#hNama').textContent = SISWA.nama;
-    $('#hKelas').textContent = 'Kelas ' + SISWA.kelas + ' · ' + namaJalur(SISWA.jalur).replace('Jalur ', '');
+    $('#hKelas').textContent = (/^kelas/i.test(SISWA.kelas) ? SISWA.kelas : 'Kelas ' + SISWA.kelas) + ' · ' + namaJalur(SISWA.jalur).replace('Jalur ', '');
     var sk = $('#hSkor');
     sk.textContent = angka(SESI.skor);
     if (naikSkor) { sk.classList.remove('naik'); void sk.offsetWidth; sk.classList.add('naik'); }
@@ -469,7 +512,7 @@
     $('#kwNama').textContent = w.nama;
     $('#kwFakta').textContent = w.fakta;
     var a = SESI.aturan, status;
-    if (s.terkunci) status = SESI.tugas ? 'Wilayah ini bukan bagian tugas dari gurumu.' : 'Wilayah ini belum dibuka gurumu.';
+    if (s.terkunci) status = SESI.tugas ? 'Wilayah ini bukan bagian misi yang sedang berjalan.' : 'Wilayah ini belum dibuka.';
     else if (s.tuntas) status = s.emas ? 'Bulu emas sudah kamu dapat di sini!' : 'Bulu sudah kamu dapat. Wilayah ini tuntas.';
     else if (s.dijawab) status = s.dijawab + ' dari ' + s.jumlah + ' soal sudah dijawab.';
     else status = a.soalPerWilayah + ' soal menunggu' + (a.detik ? ' · ' + a.detik + ' detik per soal' : ' · tanpa batas waktu');
@@ -744,13 +787,13 @@
       simpanLokal();
       renderTugas();
       if (semua || tugasTuntas) {
-        if (tugasTuntas && !semua) { toast('Semua wilayah tugas sudah tuntas. Hebat!', false, 4000); Suara.menang(); }
+        if (tugasTuntas && !semua) { toast('Semua wilayah misi sudah tuntas. Hebat!', false, 4000); Suara.menang(); }
         await jeda(700);
         selesaiEkspedisi();
         return;
       }
       var sisa = WIL_JALUR.filter(function (w) { var s1 = statusWilayah(w.kode); return !s1.tuntas && !s1.terkunci; }).length;
-      var teks = (b.emas ? 'Bulu emas ' : 'Bulu ') + nama + ' didapat! ' + sisa + ' wilayah lagi' + (SESI.tugas ? ' untuk tugasmu.' : '.');
+      var teks = (b.emas ? 'Bulu emas ' : 'Bulu ') + nama + ' didapat! ' + sisa + ' wilayah lagi' + (SESI.tugas ? ' untuk misimu.' : '.');
       petunjukPeta(teks);
       if (sarang()) Suara.bacakan(teks);
       return;
@@ -990,6 +1033,9 @@
     var n = WIL_JALUR.filter(function (w) { return ada(w.kode); }).length;
     var ne = WIL_JALUR.filter(function (w) { return emas(w.kode); }).length;
     $('#koleksiSub').textContent = 'Selama bermain, kamu sudah mengumpulkan ' + n + ' dari ' + WIL_JALUR.length + ' bulu' + (ne ? ', termasuk ' + ne + ' bulu emas.' : '.');
+    var kode = kodeSaya();
+    $('#kKode').hidden = !kode;
+    $('#kKode').innerHTML = kode ? 'Kode pemainmu: <b>' + esc(kode) + '</b>. Pakai kode ini untuk lanjut bermain di perangkat lain.' : '';
     $('#koleksiSayap').innerHTML = Sayap.svg(slotSayap(ada, emas), { label: 'Koleksi bulu Garuda' });
     $('#koleksiDaftar').innerHTML = WIL_JALUR.map(function (w) {
       return '<li><span>' + (window.PETA_DATA.ikon[w.kode] || '') + ' ' + esc(w.nama) + '</span><span>' +
@@ -1042,9 +1088,9 @@
       '<div><b>' + (r.bulu || []).length + '/' + r.jumlahWilayah + '</b><small>bulu</small></div>';
     var pesan = 'Pangkatmu: <b>' + esc(r.pangkat) + '</b>.';
     if (r.peringkatKelas) pesan += ' Kamu peringkat ' + r.peringkatKelas + (r.jumlahKelas ? ' dari ' + r.jumlahKelas : '') + ' di kelasmu.';
-    if (r.tugas) pesan += r.tugas.tuntas ? ' Tugas <b>' + esc(r.tugas.judul) + '</b> sudah kamu selesaikan!' : ' Masih ada wilayah tugas yang belum tuntas.';
+    if (r.tugas) pesan += r.tugas.tuntas ? ' Misi <b>' + esc(r.tugas.judul) + '</b> sudah kamu selesaikan!' : ' Masih ada wilayah misi yang belum tuntas.';
     else if (!r.semuaTuntas) pesan += ' Tuntaskan semua wilayah untuk mendapatkan piagam.';
-    if (r.tugas && r.tugas.tuntas && !r.semuaTuntas) $('#aKicker').textContent = 'TUGAS SELESAI';
+    if (r.tugas && r.tugas.tuntas && !r.semuaTuntas) $('#aKicker').textContent = 'MISI SELESAI';
     $('#aPesan').innerHTML = pesan;
     var mode = r.papanMode || 'semua';
     $('#aPapanWadah').hidden = mode === 'sembunyi';
@@ -1130,8 +1176,8 @@
     b.classList.remove('tampil-main', 'jalur-sarang', 'jalur-sayap', 'jalur-angkasa');
     b.classList.add('tampil-masuk');
     $('#vMasuk').hidden = false;
-    $('#iKelas').value = '';
-    resetLangkah('lKode');
+    PILIH.kelas = null;
+    if (BOOT) layarAwal();
     Peta.setAktif(null);
     Peta.setStatus({});
     Peta.setTerang(0, 'fajar');
@@ -1186,24 +1232,25 @@
   // EVENT
   // ============================================================
   function pasangEvent() {
-    $('#iKelas').addEventListener('change', pilihKelas);
-    $('#bKode').addEventListener('click', function () {
-      var kode = $('#iKode').value.trim();
-      if (kode.length < 3) { tampilGalatMasuk('Tulis kode kelas dari gurumu.'); return; }
-      muatNama(kode);
+    $('#fMasuk').addEventListener('submit', kirimDaftar);
+    $('#bPemainBaru').addEventListener('click', function () { tampilLangkah('lKelas'); });
+    $('#bKeTersimpan').addEventListener('click', layarAwal);
+    $('#bGantiKelas').addEventListener('click', function () { tampilLangkah('lKelas'); });
+    function keKode() { tampilLangkah('lKodePemain'); $('#iKodePemain').value = ''; $('#iKodePemain').focus(); }
+    $('#bPakaiKode').addEventListener('click', keKode);
+    $('#bPunyaKode').addEventListener('click', keKode);
+    $('#bKembaliKelas').addEventListener('click', function () { tampilLangkah('lKelas'); });
+    $('#iKodePemain').addEventListener('input', function () {
+      var v = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+      this.value = v.length > 3 ? v.slice(0, 3) + '-' + v.slice(3) : v;
     });
-    $('#iKode').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#bKode').click(); } });
-    $('#iPin').addEventListener('input', function () {
-      this.value = this.value.replace(/\D/g, '').slice(0, 4);
-      if (this.value.length === 4) kirimMasuk();
+    $('#iKodePemain').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#bKodePemain').click(); } });
+    $('#bKodePemain').addEventListener('click', function () {
+      var kode = $('#iKodePemain').value.replace(/[^A-Z0-9]/g, '');
+      if (kode.length !== 6) { tampilGalatMasuk('Kode pemain terdiri dari 6 huruf dan angka.'); $('#iKodePemain').focus(); return; }
+      masukDenganKode(kode, $('#bKodePemain'));
     });
-    $('#fMasuk').addEventListener('submit', kirimMasuk);
-    $('#bGantiNama').addEventListener('click', function () {
-      PILIH.siswa = null;
-      $('#lSandi').hidden = true;
-      $('#lNama').hidden = false;
-      tampilGalatMasuk('');
-    });
+    $('#iNama').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#iSekolah').focus(); } });
     $('#tabJalur').addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (b) muatPapan(b.dataset.j);
