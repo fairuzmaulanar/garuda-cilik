@@ -62,6 +62,9 @@
     });
   }
 
+  // Dipakai js/pwa.js (petunjuk pasang di iPhone).
+  window.EGC_UI = { modal: modal, toast: toast };
+
   // ============================================================
   // STATE
   // ============================================================

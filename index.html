@@ -6,6 +6,11 @@
 <title>Ekspedisi Garuda Cilik</title>
 <meta name="description" content="Game kuis geografi dan budaya Indonesia untuk siswa SD kelas 1 sampai 6. Kenali negerimu dari angkasa.">
 <meta name="theme-color" content="#1F2B4D">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Garuda Cilik">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231F2B4D'/%3E%3Cpath d='M32 22 L10 14 L18 32 L6 38 L28 36 L32 50 L36 36 L58 38 L46 32 L54 14 Z' fill='%23C9973A'/%3E%3Ccircle cx='32' cy='22' r='5' fill='%23FBF3E4'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -86,7 +91,7 @@
       <li><b>02</b><span>Jawab soal dan baca pembahasannya.</span></li>
       <li><b>03</b><span>Kumpulkan bulu sampai sayap Garuda lengkap.</span></li>
     </ol>
-    <p class="kaki"><span id="kakiInfo">Gratis untuk semua · Kelas 1–6</span><a id="lAdmin" href="#" hidden>Admin</a></p>
+    <p class="kaki"><span id="kakiInfo">Gratis untuk semua · Kelas 1–6</span><a id="lAdmin" href="#" hidden>Admin</a><button type="button" id="bPasang" class="pasang" hidden>📲 Pasang di HP</button></p>
   </section>
 
   <aside class="kolom-kanan kartu papan" aria-labelledby="hPapan">
@@ -263,5 +268,6 @@
 <script src="js/peta.js"></script>
 <script src="js/piagam.js"></script>
 <script src="js/game.js"></script>
+<script src="js/pwa.js"></script>
 </body>
 </html>

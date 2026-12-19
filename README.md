@@ -19,6 +19,7 @@ Folder ini hanya berisi game untuk umum. **Panel admin ada di repository terpisa
 | `js/peta.js`, `js/peta-data.js` | Peta 3D (Three.js) dan peta ringan 2D |
 | `js/suara.js` | Efek suara dan narasi suara |
 | `js/piagam.js` | Gambar sayap Garuda dan piagam ber-QR |
+| `manifest.json`, `sw.js`, `js/pwa.js`, `icons/` | Aplikasi terpasang (PWA): ikon, tombol **Pasang di HP**, dan service worker (selalu mengambil versi terbaru saat online; cache hanya cadangan saat offline) |
 
 Berkas backend (`*.gs` dan `appsscript.json`) **tidak** ada di sini. Berkas itu ditempel ke Google Apps Script.
 

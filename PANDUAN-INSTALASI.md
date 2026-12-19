@@ -187,6 +187,30 @@ Setiap perubahan dikirim dari foldernya masing-masing: `git add .` → `git comm
 - Pemain yang pernah salah menjawab mendapat tombol **Latihan soal yang salah** (tanpa poin).
 - **Akun saya** → **Tes suara**: memeriksa apakah perangkat punya suara Bahasa Indonesia untuk membacakan soal.
 
+### Data contoh (opsional)
+
+Game yang baru dipasang masih kosong: papan skor, dashboard, nilai, analitik, dan misi belum berisi apa pun. Untuk mengisinya dengan contoh:
+
+1. Pastikan fungsi `perbarui` (bila memperbarui) atau `setup` sudah dijalankan, sehingga Kelas 1–6 sudah ada.
+2. Di Apps Script, buka `Setup.gs`, pilih fungsi **`isiDataContoh`**, lalu klik **▷ Jalankan**.
+3. Log eksekusi menulis `DATA CONTOH SIAP: 45 pemain, … ekspedisi, … misi (sudah selesai).`
+
+Yang dibuat: 45 pemain di Kelas 1–6, riwayat bermain 4 minggu terakhir, jawaban, bulu, piagam, dan satu misi yang sudah selesai per kelas. Skor contoh sengaja sedang (benar 50–85%), jadi pemain sungguhan tetap bisa menyalip. Misi contoh semuanya sudah lewat tenggat, sehingga tidak mengubah permainan pemain sungguhan. Tidak perlu deploy ulang.
+
+Untuk membuang semua data contoh, jalankan **`hapusDataContoh`** dengan cara yang sama. Pemain sungguhan tidak ikut terhapus, karena semua data contoh memakai ID berawalan `DC`. Menjalankan `isiDataContoh` lagi akan mengganti data contoh lama, bukan menggandakannya.
+
+### Pasang di HP (aplikasi)
+
+Game bisa dipasang di layar utama HP seperti aplikasi (PWA): ikon Garuda Cilik, terbuka layar penuh tanpa bilah alamat. Tidak perlu Play Store. Syaratnya situs dibuka lewat `https://` (GitHub Pages dan Vercel sudah otomatis).
+
+- **Android (Chrome)**: tombol **📲 Pasang di HP** muncul di bagian bawah layar masuk. Bisa juga lewat menu **⋮** → **Instal aplikasi** / **Tambahkan ke layar utama**.
+- **iPhone/iPad (Safari)**: tombol **📲 Pasang di HP** menampilkan petunjuk: **Bagikan** → **Tambahkan ke Layar Utama** → **Tambah**. Di iPhone, aplikasi di layar utama menyimpan data terpisah dari Safari, jadi pemain masuk lagi dengan **kode pemain** (ada di menu Koleksi).
+- **Laptop (Chrome/Edge)**: ikon pasang muncul di ujung kanan bilah alamat.
+
+Pembaruan tetap otomatis: saat online, game selalu mengambil versi terbaru yang Anda push. Salinan di HP hanya dipakai saat tidak ada internet, dan saat itu game menampilkan pesan untuk memeriksa koneksi. Panel admin tidak ikut dipasang dan tidak disimpan di cache.
+
+Berkas yang mengatur ini ada di situs game: `manifest.json`, `sw.js`, `js/pwa.js`, dan folder `icons/`. Jangan dihapus.
+
 ### Privasi anak
 
 Papan skor bersifat umum. Form profil mengingatkan pemain memakai **nama panggilan saja**, nama tidak boleh berisi angka (mencegah nomor HP), dan admin bisa menyembunyikan atau menghapus pemain kapan saja. Asal sekolah boleh dikosongkan.
@@ -241,6 +265,9 @@ Yang dilakukan `perbarui`:
 | "Nama hanya boleh berisi huruf" / "Nama itu tidak bisa dipakai" | Nama berisi angka, simbol, atau kata kasar. Pakai nama panggilan biasa |
 | Pemain ingin pindah kelas | Kelas dikunci. Admin: **Pemain** → **Edit** → **Kelas** |
 | Panel guru (`guru.html`) atau `admin.html` di situs game tidak ada lagi | Sejak versi 1.2 panel admin berada di situs terpisah: `https://USERNAME.github.io/ekspedisi-garuda-cilik-admin/` |
+| Tombol **Pasang di HP** tidak muncul | Game sudah terpasang, browser belum mengizinkan (buka beberapa kali, tunggu sebentar), atau browser tidak mendukung (mis. Firefox di laptop). Di Android bisa lewat menu **⋮** → **Instal aplikasi**. Situs harus dibuka lewat `https://` |
+| Aplikasi di iPhone meminta membuat profil lagi | Wajar: aplikasi di layar utama iPhone tidak berbagi data dengan Safari. Pilih **Sudah punya kode pemain?** dan masukkan kode pemain |
+| Papan skor dan panel admin masih kosong | Wajar untuk game baru. Jalankan `isiDataContoh` di `Setup.gs` (lihat bagian C, Data contoh), atau tunggu pemain sungguhan bermain |
 | Situs admin 404 | Repository admin belum diaktifkan GitHub Pages (B7), atau `git init` dijalankan di folder yang salah sehingga `index.html` tidak di akar repository admin |
 | `remote origin already exists` saat mengirim folder admin | PowerShell masih terbuka di folder game. Tutup, buka PowerShell dari folder `ekspedisi-garuda-cilik-admin`, lalu ulangi B6 |
 | Garuda Cilik hanya memberi fakta | Kunci API Gemini kosong atau salah, atau nama model tidak tersedia. Periksa di **Pengaturan** |
