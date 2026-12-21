@@ -70,7 +70,7 @@
   // ============================================================
   var BOOT = null, SISWA = null, SESI = null, Q = null, AKHIR = null;
   var KOLEKSI = { bulu: [], emas: [] };
-  var WIL = {}, WIL_JALUR = [], WIL_AKTIF = null, CHAT_W = null;
+  var WIL = {}, WIL_JALUR = [], WIL_AKTIF = null, CHAT_W = null, PIAGAM_AKTIF = null;
   var PILIH = { kelas: null, avatar: null };
   var TUNGGU_T = null, LATIHAN = null, SUARA_DICEK = false, PERTAMA_MULAI = true;
   var KUNCI_LOKAL = 'egc_sesi_v1';
@@ -406,11 +406,11 @@
     renderHud();
     var tuntas = WIL_JALUR.filter(function (w) { return SESI.wilayah[w.kode] && SESI.wilayah[w.kode].tuntas; }).length;
     var pesan = SESI.lanjut && tuntas ? 'Lanjutkan ekspedisimu! ' + tuntas + ' bulu sudah terkumpul.' :
-      SESI.tugas ? 'Ada misi khusus! Jelajahi wilayah yang menyala di peta.' : 'Ketuk wilayah di peta untuk mulai terbang.';
+      SESI.tugas ? 'Ada misi khusus! Jelajahi provinsi yang menyala di peta.' : 'Ketuk provinsi di peta untuk mulai terbang.';
     petunjukPeta(pesan);
     renderTugas();
     if (SESI.tugasBaru) toast('Ada misi baru: ' + SESI.tugas.judul, false, 6000);
-    if (sarang()) Suara.bacakan('Halo ' + SISWA.nama + '! ' + (SESI.tugas ? 'Ada misi khusus untukmu. ' : '') + 'Ketuk pulau di peta untuk terbang bersama Garuda Cilik.');
+    if (sarang()) Suara.bacakan('Halo ' + SISWA.nama + '! ' + (SESI.tugas ? 'Ada misi khusus untukmu. ' : '') + 'Ketuk provinsi di peta untuk terbang bersama Garuda Cilik.');
     cekSuara();
   }
 
@@ -436,7 +436,7 @@
     if (!t) return;
     var sisa = t.wilayah.filter(function (k) { return !statusWilayah(k).tuntas; }).length;
     $('#hTugasJudul').textContent = 'Misi: ' + t.judul;
-    $('#hTugasTenggat').textContent = (sisa ? sisa + ' dari ' + t.wilayah.length + ' wilayah lagi' : 'Semua wilayah misi tuntas!') + ' · sampai ' + tglTenggat(t.tenggat);
+    $('#hTugasTenggat').textContent = (sisa ? sisa + ' dari ' + t.wilayah.length + ' provinsi lagi' : 'Semua provinsi misi tuntas!') + ' · sampai ' + tglTenggat(t.tenggat);
   }
 
   function cekSuara() {
@@ -482,17 +482,32 @@
     sk.textContent = angka(SESI.skor);
     if (naikSkor) { sk.classList.remove('naik'); void sk.offsetWidth; sk.classList.add('naik'); }
     $('#hPangkat').textContent = pangkat(SESI.skor);
-    var html = '';
-    WIL_JALUR.forEach(function (w) {
-      var s = statusWilayah(w.kode);
-      html += svgBulu(s.emas ? 'emas' : s.tuntas ? 'isi' : 'kosong');
-    });
-    var bulu = $('#hBulu');
-    bulu.innerHTML = html;
     var n = WIL_JALUR.filter(function (w) { return statusWilayah(w.kode).tuntas; }).length;
+    var ne = WIL_JALUR.filter(function (w) { return statusWilayah(w.kode).emas; }).length;
+    var seg = grupPulau(WIL_JALUR).map(function (g) {
+      var t = g.wilayah.filter(function (w) { return statusWilayah(w.kode).tuntas; }).length;
+      return '<i style="flex:' + g.wilayah.length + '" title="' + esc(g.pulau + ': ' + t + ' dari ' + g.wilayah.length) + '"' + (t === g.wilayah.length ? ' class="penuh"' : '') +
+        '><u style="width:' + Math.round(100 * t / g.wilayah.length) + '%"></u></i>';
+    }).join('');
+    var bulu = $('#hBulu');
+    bulu.innerHTML = svgBulu(ne ? 'emas' : n ? 'isi' : 'kosong') +
+      '<span class="hb-angka"><small>BULU</small><b>' + n + '<span>/' + WIL_JALUR.length + '</span></b></span>' +
+      '<span class="hb-pulau" aria-hidden="true">' + seg + '</span>';
+    bulu.setAttribute('role', 'img');
     bulu.setAttribute('aria-label', n + ' dari ' + WIL_JALUR.length + ' bulu terkumpul');
-    bulu.title = n + ' dari ' + WIL_JALUR.length + ' bulu terkumpul';
+    bulu.title = n + ' dari ' + WIL_JALUR.length + ' bulu terkumpul' + (ne ? ' (' + ne + ' bulu emas)' : '');
     ukurHud();
+  }
+
+  /** Kelompokkan provinsi per pulau, urut seperti di peta (barat ke timur). */
+  function grupPulau(daftar) {
+    var grup = [], idx = {};
+    daftar.forEach(function (w) {
+      var p = w.pulau || 'Nusantara';
+      if (idx[p] === undefined) { idx[p] = grup.length; grup.push({ pulau: p, wilayah: [] }); }
+      grup[idx[p]].wilayah.push(w);
+    });
+    return grup;
   }
 
   // ============================================================
@@ -515,12 +530,14 @@
     petunjukPeta('');
     Suara.tik();
     $('#kwIkon').textContent = (window.PETA_DATA.ikon[kode] || '📍');
-    $('#kwProv').textContent = w.provinsi.toUpperCase() + ' · ' + w.ikon.toUpperCase();
+    $('#kwProv').textContent = (w.pulau || w.provinsi).toUpperCase() + ' · ' + w.ikon.toUpperCase();
     $('#kwNama').textContent = w.nama;
+    $('#kwInfo').innerHTML = w.ibuKota ? '<span>Ibu kota <b>' + esc(w.ibuKota) + '</b></span>' : '';
+    $('#kwInfo').hidden = !w.ibuKota;
     $('#kwFakta').textContent = w.fakta;
     var a = SESI.aturan, status;
-    if (s.terkunci) status = SESI.tugas ? 'Wilayah ini bukan bagian misi yang sedang berjalan.' : 'Wilayah ini belum dibuka.';
-    else if (s.tuntas) status = s.emas ? 'Bulu emas sudah kamu dapat di sini!' : 'Bulu sudah kamu dapat. Wilayah ini tuntas.';
+    if (s.terkunci) status = SESI.tugas ? 'Provinsi ini bukan bagian misi yang sedang berjalan.' : 'Provinsi ini belum dibuka.';
+    else if (s.tuntas) status = s.emas ? 'Bulu emas sudah kamu dapat di sini!' : 'Bulu sudah kamu dapat. Provinsi ini tuntas.';
     else if (s.dijawab) status = s.dijawab + ' dari ' + s.jumlah + ' soal sudah dijawab.';
     else status = a.soalPerWilayah + ' soal menunggu' + (a.detik ? ' · ' + a.detik + ' detik per soal' : ' · tanpa batas waktu');
     $('#kwStatus').textContent = status;
@@ -530,7 +547,7 @@
     $('#kwTanya').hidden = !BOOT || s.terkunci;
     $('#kwDengar').hidden = !Suara.adaNarasi();
     $('#kartuWilayah').hidden = false;
-    if (sarang()) Suara.bacakan(w.nama + '. ' + w.fakta + (s.terkunci ? ' ' + status : ''));
+    if (sarang()) Suara.bacakan(w.nama + '. ' + (w.ibuKota ? 'Ibu kotanya ' + w.ibuKota + '. ' : '') + w.fakta + (s.terkunci ? ' ' + status : ''));
     if (!layarKecil()) mulai.focus();
   }
 
@@ -590,7 +607,7 @@
     var w = WIL[Q.latihan ? s.wilayah : Q.kode];
     Q.kunci = false;
     Q.bulu = null;
-    $('#qKicker').textContent = (Q.latihan ? 'LATIHAN · ' : '') + (w ? w.provinsi.toUpperCase() + ' · ' : '') + 'SOAL ' + (Q.idx + 1) + ' DARI ' + Q.soal.length;
+    $('#qKicker').textContent = (Q.latihan ? 'LATIHAN · ' : '') + (w ? (w.pulau || w.provinsi).toUpperCase() + ' · ' : '') + 'SOAL ' + (Q.idx + 1) + ' DARI ' + Q.soal.length;
     $('#qJudul').textContent = Q.latihan ? (w ? w.nama : 'Latihan') : Q.nama;
     renderTitik();
     var gb = $('#qGambar');
@@ -704,6 +721,7 @@
     });
     Q.sudah[s.id] = { pilih: k, benar: r.benar, kunci: r.kunci, pembahasan: r.pembahasan, poin: r.poin };
     SESI.skor = r.skor;
+    if (r.maksSkor) SESI.maksSkor = r.maksSkor;
     SESI.kombo = r.kombo;
     SESI.total++;
     if (r.benar) SESI.benar++;
@@ -787,20 +805,27 @@
       await animasiBulu(b.emas);
       perbaruiStatus();
       renderHud();
-      var slot = $$('#hBulu svg')[WIL_JALUR.map(function (w) { return w.kode; }).indexOf(b.kode)];
+      var slot = $('#hBulu svg');
       if (slot) slot.classList.add('baru');
       if (b.baru && KOLEKSI.bulu.indexOf(b.kode) < 0) KOLEKSI.bulu.push(b.kode);
       if (b.emasBaru && KOLEKSI.emas.indexOf(b.kode) < 0) KOLEKSI.emas.push(b.kode);
       simpanLokal();
       renderTugas();
       if (semua || tugasTuntas) {
-        if (tugasTuntas && !semua) { toast('Semua wilayah misi sudah tuntas. Hebat!', false, 4000); Suara.menang(); }
+        if (tugasTuntas && !semua) { toast('Semua provinsi misi sudah tuntas. Hebat!', false, 4000); Suara.menang(); }
         await jeda(700);
         selesaiEkspedisi();
         return;
       }
       var sisa = WIL_JALUR.filter(function (w) { var s1 = statusWilayah(w.kode); return !s1.tuntas && !s1.terkunci; }).length;
-      var teks = (b.emas ? 'Bulu emas ' : 'Bulu ') + nama + ' didapat! ' + sisa + ' wilayah lagi' + (SESI.tugas ? ' untuk misimu.' : '.');
+      var wB = WIL[b.kode], gP = wB && wB.pulau ? WIL_JALUR.filter(function (w) { return w.pulau === wB.pulau; }) : [];
+      var sisaP = gP.filter(function (w) { var s1 = statusWilayah(w.kode); return !s1.tuntas && !s1.terkunci; }).length;
+      var teks = (b.emas ? 'Bulu emas ' : 'Bulu ') + nama + ' didapat! ';
+      if (gP.length > 1 && !sisaP && gP.every(function (w) { return statusWilayah(w.kode).tuntas; })) {
+        teks += 'Semua provinsi di ' + wB.pulau + ' tuntas, piagam ' + wB.pulau + ' menunggumu saat ekspedisi selesai!';
+        Suara.menang();
+      } else if (gP.length > 1 && sisaP && !SESI.tugas) teks += sisaP + ' provinsi lagi di ' + wB.pulau + ' untuk piagam ' + wB.pulau + '.';
+      else teks += sisa + ' provinsi lagi' + (SESI.tugas ? ' untuk misimu.' : '.');
       petunjukPeta(teks);
       if (sarang()) Suara.bacakan(teks);
       return;
@@ -975,7 +1000,7 @@
 
   function aturSisaChat() {
     var t = 'Sisa pertanyaan: ' + (SESI.sisaTanya === undefined ? '-' : SESI.sisaTanya);
-    if (!BOOT.ai) t += ' · Mode hemat: Garuda Cilik menjawab dengan fakta wilayah.';
+    if (!BOOT.ai) t += ' · Mode hemat: Garuda Cilik menjawab dengan fakta provinsi.';
     $('#chatSisa').textContent = t;
   }
 
@@ -1017,12 +1042,16 @@
   // ============================================================
   function bukaDaftar() {
     tutupPanel('daftar');
-    $('#daftarIsi').innerHTML = WIL_JALUR.map(function (w) {
-      var s = statusWilayah(w.kode);
-      var st = s.terkunci ? '<span class="st kunci">terkunci</span>' : s.emas ? '<span class="st emas">bulu emas</span>' :
-        s.tuntas ? '<span class="st tuntas">tuntas</span>' : s.dijawab ? '<span class="st">' + s.dijawab + '/' + s.jumlah + '</span>' : '<span class="st">belum</span>';
-      return '<li><button type="button" data-k="' + w.kode + '"><span class="ik" aria-hidden="true">' + (window.PETA_DATA.ikon[w.kode] || '📍') + '</span>' +
-        '<span><b>' + esc(w.nama) + '</b><small>' + esc(w.ikon) + ' · ' + esc(w.provinsi) + '</small></span>' + st + '</button></li>';
+    $('#daftarIsi').innerHTML = grupPulau(WIL_JALUR).map(function (g) {
+      var t = g.wilayah.filter(function (w) { return statusWilayah(w.kode).tuntas; }).length;
+      return '<li class="grup-pulau"><h3>' + esc(g.pulau) + '</h3><span class="gp-angka' + (t === g.wilayah.length ? ' penuh' : '') + '">' + t + '/' + g.wilayah.length + '</span></li>' +
+        g.wilayah.map(function (w) {
+          var s = statusWilayah(w.kode);
+          var st = s.terkunci ? '<span class="st kunci">terkunci</span>' : s.emas ? '<span class="st emas">bulu emas</span>' :
+            s.tuntas ? '<span class="st tuntas">tuntas</span>' : s.dijawab ? '<span class="st">' + s.dijawab + '/' + s.jumlah + '</span>' : '<span class="st">belum</span>';
+          return '<li><button type="button" data-k="' + w.kode + '"><span class="ik" aria-hidden="true">' + (window.PETA_DATA.ikon[w.kode] || '📍') + '</span>' +
+            '<span><b>' + esc(w.nama) + '</b><small>' + esc(w.ikon) + (w.ibuKota ? ' · ' + esc(w.ibuKota) : '') + '</small></span>' + st + '</button></li>';
+        }).join('');
     }).join('');
     $$('#daftarIsi button').forEach(function (b) { b.onclick = function () { $('#daftar').hidden = true; pilihWilayah(b.dataset.k); }; });
     aturTombolLatihan((SESI && SESI.latihan && SESI.latihan.salah) || 0);
@@ -1039,14 +1068,19 @@
     var emas = function (k) { return KOLEKSI.emas.indexOf(k) >= 0; };
     var n = WIL_JALUR.filter(function (w) { return ada(w.kode); }).length;
     var ne = WIL_JALUR.filter(function (w) { return emas(w.kode); }).length;
-    $('#koleksiSub').textContent = 'Selama bermain, kamu sudah mengumpulkan ' + n + ' dari ' + WIL_JALUR.length + ' bulu' + (ne ? ', termasuk ' + ne + ' bulu emas.' : '.');
+    $('#koleksiSub').textContent = n === WIL_JALUR.length && n ? 'Luar biasa! Kamu sudah mengumpulkan semua ' + n + ' bulu dari seluruh provinsi Indonesia' + (ne ? ', termasuk ' + ne + ' bulu emas.' : '.') :
+      'Selama bermain, kamu sudah mengumpulkan ' + n + ' dari ' + WIL_JALUR.length + ' bulu' + (ne ? ', termasuk ' + ne + ' bulu emas.' : '.') + ' Satu bulu untuk setiap provinsi.';
     var kode = kodeSaya();
     $('#kKode').hidden = !kode;
     $('#kKode').innerHTML = kode ? 'Kode pemainmu: <b>' + esc(kode) + '</b>. Pakai kode ini untuk lanjut bermain di perangkat lain.' : '';
     $('#koleksiSayap').innerHTML = Sayap.svg(slotSayap(ada, emas), { label: 'Koleksi bulu Garuda' });
-    $('#koleksiDaftar').innerHTML = WIL_JALUR.map(function (w) {
-      return '<li><span>' + (window.PETA_DATA.ikon[w.kode] || '') + ' ' + esc(w.nama) + '</span><span>' +
-        (emas(w.kode) ? 'Bulu emas' : ada(w.kode) ? 'Bulu' : '—') + '</span></li>';
+    $('#koleksiDaftar').innerHTML = grupPulau(WIL_JALUR).map(function (g) {
+      var t = g.wilayah.filter(function (w) { return ada(w.kode); }).length;
+      return '<li class="grup-pulau"><h3>' + esc(g.pulau) + '</h3><span class="gp-angka' + (t === g.wilayah.length ? ' penuh' : '') + '">' + t + '/' + g.wilayah.length + '</span></li>' +
+        g.wilayah.map(function (w) {
+          return '<li><span>' + (window.PETA_DATA.ikon[w.kode] || '') + ' ' + esc(w.nama) + '</span><span class="' + (emas(w.kode) ? 'emas' : ada(w.kode) ? 'isi' : 'belum') + '">' +
+            (emas(w.kode) ? 'Bulu emas' : ada(w.kode) ? 'Bulu' : '—') + '</span></li>';
+        }).join('');
     }).join('');
     $('#koleksi').hidden = false;
   }
@@ -1057,7 +1091,7 @@
   async function konfirmasiSelesai() {
     var ok = await modal({
       judul: 'Akhiri ekspedisi?',
-      isi: 'Skormu (' + angka(SESI.skor) + ') akan disimpan ke papan skor. Wilayah yang belum tuntas bisa kamu jelajahi di ekspedisi berikutnya.',
+      isi: 'Skormu (' + angka(SESI.skor) + ') akan disimpan ke papan skor. Provinsi yang belum tuntas bisa kamu jelajahi di ekspedisi berikutnya. Piagam diberikan untuk setiap pulau yang semua provinsinya tuntas.',
       ya: 'Ya, akhiri'
     });
     if (ok) selesaiEkspedisi();
@@ -1086,8 +1120,12 @@
     $('#vAkhir').hidden = false;
     var emasSesi = {};
     (r.bulu || []).forEach(function (b) { emasSesi[b.kode] = b; });
-    $('#aKicker').textContent = r.semuaTuntas ? 'SAYAP GARUDA LENGKAP' : 'EKSPEDISI SELESAI';
-    $('#aJudul').textContent = r.semuaTuntas ? 'Selamat, ' + SISWA.nama + '! Sayap Garuda sudah lengkap.' : 'Hebat, ' + SISWA.nama + '! Ekspedisimu tersimpan.';
+    var semuaPiagam = r.piagamSemua || (r.piagam ? [r.piagam] : []);
+    var namaPulau = semuaPiagam.map(function (p) { return p.pulau; }).filter(Boolean);
+    $('#aKicker').textContent = r.koleksiBaruLengkap ? 'SEMUA BULU TERKUMPUL' : r.semuaTuntas ? 'SAYAP GARUDA LENGKAP' : namaPulau.length ? 'PIAGAM PENJELAJAH' : 'EKSPEDISI SELESAI';
+    $('#aJudul').textContent = r.koleksiBaruLengkap ? 'Luar biasa, ' + SISWA.nama + '! Kamu sudah menjelajahi ' + r.jumlahBulu + ' provinsi Indonesia.' :
+      r.semuaTuntas ? 'Selamat, ' + SISWA.nama + '! Sayap Garuda sudah lengkap.' :
+      namaPulau.length ? 'Hebat, ' + SISWA.nama + '! Kamu menjelajahi seluruh ' + gabungNama(namaPulau) + '.' : 'Hebat, ' + SISWA.nama + '! Ekspedisimu tersimpan.';
     $('#aSayap').innerHTML = Sayap.svg(slotSayap(function (k) { return !!emasSesi[k]; }, function (k) { return emasSesi[k] && emasSesi[k].emas; }), { label: 'Bulu yang didapat di ekspedisi ini' });
     $('#aStat').innerHTML =
       '<div><b>' + r.benar + '/' + r.total + '</b><small>jawaban benar</small></div>' +
@@ -1096,7 +1134,12 @@
     var pesan = 'Pangkatmu: <b>' + esc(r.pangkat) + '</b>.';
     if (r.peringkatKelas) pesan += ' Kamu peringkat ' + r.peringkatKelas + (r.jumlahKelas ? ' dari ' + r.jumlahKelas : '') + ' di kelasmu.';
     if (r.tugas) pesan += r.tugas.tuntas ? ' Misi <b>' + esc(r.tugas.judul) + '</b> sudah kamu selesaikan!' : ' Masih ada wilayah misi yang belum tuntas.';
-    else if (!r.semuaTuntas) pesan += ' Tuntaskan semua wilayah untuk mendapatkan piagam.';
+    else if (!r.semuaTuntas && !namaPulau.length) {
+      var dekat = pulauTerdekat();
+      pesan += dekat ? ' Tinggal ' + dekat.sisa + ' provinsi lagi di ' + esc(dekat.pulau) + ' untuk mendapatkan piagam ' + esc(dekat.pulau) + '.' :
+        ' Tuntaskan semua provinsi di satu pulau untuk mendapatkan piagam penjelajah pulau itu.';
+    }
+    if (namaPulau.length) pesan += ' Kamu mendapat ' + (namaPulau.length > 1 ? namaPulau.length + ' piagam penjelajah.' : 'piagam penjelajah ' + esc(namaPulau[0]) + '.');
     if (r.tugas && r.tugas.tuntas && !r.semuaTuntas) $('#aKicker').textContent = 'MISI SELESAI';
     $('#aPesan').innerHTML = pesan;
     var mode = r.papanMode || 'semua';
@@ -1105,15 +1148,28 @@
     $('#aPapan').innerHTML = barisPapan(r.papanKelas, false, SISWA.nama) || '<li class="kosong">Belum ada skor di kelasmu.</li>';
     renderKemajuan(r.kemajuan || []);
     aturTombolLatihan((r.latihan && r.latihan.salah) || 0);
-    $('#aPiagam').hidden = !r.piagam;
+    var tp = $('#aPiagam');
+    tp.hidden = !semuaPiagam.length;
+    tp.textContent = semuaPiagam[0] && semuaPiagam[0].pulau ? 'Piagam ' + semuaPiagam[0].pulau : 'Lihat piagam';
+    tp.dataset.i = '0';
+    $$('#vAkhir .piagam-lain').forEach(function (b) { b.remove(); });
+    semuaPiagam.slice(1).forEach(function (p, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tombol utama piagam-lain';
+      b.textContent = 'Piagam ' + (p.pulau || (i + 2));
+      b.onclick = function () { bukaPiagam(i + 1); };
+      tp.parentNode.insertBefore(b, tp.nextSibling);
+      tp = b;
+    });
     var el = $('#aSkor'), t0 = performance.now();
     (function f(t) {
       var u = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - u, 3);
       el.textContent = angka(Math.round(r.skor * e));
       if (u < 1) requestAnimationFrame(f);
     })(t0);
-    if (r.semuaTuntas) { Suara.menang(); konfeti(); }
-    if (sarang()) Suara.bacakan((r.semuaTuntas ? 'Selamat! Sayap Garuda sudah lengkap! ' : 'Hebat! ') + 'Skormu ' + r.skor + '. Pangkatmu ' + r.pangkat + '.');
+    if (r.semuaTuntas || r.koleksiBaruLengkap || namaPulau.length) { Suara.menang(); konfeti(); }
+    if (sarang()) Suara.bacakan((r.semuaTuntas ? 'Selamat! Sayap Garuda sudah lengkap! ' : namaPulau.length ? 'Hebat! Kamu menjelajahi seluruh ' + gabungNama(namaPulau) + '! ' : 'Hebat! ') + 'Skormu ' + r.skor + '. Pangkatmu ' + r.pangkat + '.');
     $('#aLagi').focus({ preventScroll: true });
   }
 
@@ -1151,13 +1207,37 @@
     setTimeout(function () { k.innerHTML = ''; }, 6000);
   }
 
-  async function bukaPiagam() {
+  async function bukaPiagam(i) {
     if (!AKHIR || !AKHIR.piagam) return;
-    var p = Object.assign({}, AKHIR.piagam, { jalurNama: namaJalur(SISWA.jalur) });
+    var semua = AKHIR.piagamSemua || [AKHIR.piagam];
+    var pg = semua[typeof i === 'number' ? i : 0] || semua[0];
+    var p = Object.assign({}, pg, { jalurNama: namaJalur(SISWA.jalur) });
+    PIAGAM_AKTIF = p;
     var emasSesi = {};
     (AKHIR.bulu || []).forEach(function (b) { emasSesi[b.kode] = b; });
+    var milik = {};
+    (pg.wilayah || []).forEach(function (k) { milik[k] = 1; });
+    // Sayap di piagam: bulu provinsi di pulau ini terisi, bulu provinsi lain masih kosong.
+    var isi = pg.wilayah && pg.wilayah.length ? function (k) { return !!milik[k]; } : function () { return true; };
+    $('#piagamJudul').textContent = pg.pulau ? 'Piagam Penjelajah ' + pg.pulau : 'Piagam Ekspedisi';
     $('#dlgPiagam').hidden = false;
-    await Piagam.gambar($('#kanvasPiagam'), p, slotSayap(function () { return true; }, function (k) { return emasSesi[k] && emasSesi[k].emas; }));
+    await Piagam.gambar($('#kanvasPiagam'), p, slotSayap(isi, function (k) { return isi(k) && emasSesi[k] && emasSesi[k].emas; }));
+  }
+
+  /** Pulau yang paling dekat untuk mendapat piagam di ekspedisi ini (sudah ada provinsi yang tuntas). */
+  function pulauTerdekat() {
+    var hasil = null;
+    grupPulau(WIL_JALUR).forEach(function (g) {
+      var t = 0, terbuka = 0;
+      g.wilayah.forEach(function (w) { var s = statusWilayah(w.kode); if (!s.terkunci) terbuka++; if (s.tuntas) t++; });
+      var sisa = g.wilayah.length - t;
+      if (t > 0 && sisa > 0 && terbuka === g.wilayah.length && (!hasil || sisa < hasil.sisa)) hasil = { pulau: g.pulau, sisa: sisa };
+    });
+    return hasil;
+  }
+
+  function gabungNama(arr) {
+    return arr.length < 2 ? arr.join('') : arr.slice(0, -1).join(', ') + ' dan ' + arr[arr.length - 1];
   }
 
   // ============================================================
@@ -1312,9 +1392,10 @@
 
     $('#aLagi').addEventListener('click', function () { $('#vAkhir').hidden = true; AKHIR = null; masukPermainan(true); });
     $('#aKeluar').addEventListener('click', keluar);
-    $('#aPiagam').addEventListener('click', bukaPiagam);
+    $('#aPiagam').addEventListener('click', function () { bukaPiagam(0); });
     $('#pUnduh').addEventListener('click', function () {
-      Piagam.unduh($('#kanvasPiagam'), 'piagam-garuda-cilik-' + String(SISWA.nama).toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png');
+      var pl = PIAGAM_AKTIF && PIAGAM_AKTIF.pulau ? '-' + PIAGAM_AKTIF.pulau : '';
+      Piagam.unduh($('#kanvasPiagam'), ('piagam-garuda-cilik-' + SISWA.nama + pl).toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.png');
     });
     $('#pCetak').addEventListener('click', function () {
       if (!Piagam.cetak($('#kanvasPiagam'))) toast('Izinkan jendela pop-up untuk mencetak, atau unduh gambarnya.', true);

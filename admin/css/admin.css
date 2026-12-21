@@ -202,3 +202,11 @@ body.proyektor .gl-skor, body.proyektor .gl-waktu { display: none; }
 
 /* Kode pemain (versi 1.2) */
 .kode-pemain-besar { font-family: var(--f-mono); font-size: 34px; font-weight: 700; letter-spacing: .14em; text-align: center; background: #fff; border: 3px dashed var(--emas); border-radius: 14px; padding: 12px; margin: 8px 0 4px; user-select: all; }
+
+/* v1.3: provinsi dikelompokkan per pulau */
+.g-pulau { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+.g-pulau legend { padding: 0 0 8px; }
+.g-pulau legend .g-centang { font-size: 15px; }
+.g-pulau legend .g-centang b { font-family: var(--f-judul, inherit); }
+.g-pulau .g-wilayah-daftar { margin-bottom: 0; }
+#tWil .g-pulau { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed #E4E7EF; }

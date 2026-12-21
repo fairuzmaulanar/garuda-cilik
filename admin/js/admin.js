@@ -66,6 +66,45 @@
 
   function jalur(kode) { return (G.boot.jalur || []).filter(function (j) { return j.kode === kode; })[0] || { kode: kode, nama: kode, jmlPilihan: 4 }; }
   function wilayah(kode) { return (G.boot.wilayah || []).filter(function (w) { return w.kode === kode; })[0] || { kode: kode, nama: kode, jalur: [] }; }
+
+  /** 38 provinsi dikelompokkan per pulau (urut barat ke timur). */
+  function grupPulau(ws) {
+    var grup = [], idx = {};
+    ws.forEach(function (w) {
+      var p = w.pulau || 'Lainnya';
+      if (idx[p] === undefined) { idx[p] = grup.length; grup.push({ pulau: p, wilayah: [] }); }
+      grup[idx[p]].wilayah.push(w);
+    });
+    return grup;
+  }
+  /** <option> provinsi dikelompokkan per pulau. */
+  function opsiProvinsi(ws) {
+    return grupPulau(ws).map(function (g) {
+      return '<optgroup label="' + esc(g.pulau) + '">' + g.wilayah.map(function (w) { return '<option value="' + w.kode + '">' + esc(w.nama) + '</option>'; }).join('') + '</optgroup>';
+    }).join('');
+  }
+  /** Kotak centang provinsi per pulau, dengan centang "semua provinsi di pulau ini". item(w) mengembalikan HTML satu provinsi (input.pv). */
+  function centangPulau(ws, kelasDaftar, item) {
+    return grupPulau(ws).map(function (g) {
+      return '<fieldset class="g-pulau"><legend><label class="g-centang"><input type="checkbox" class="semua-pulau"><b>' + esc(g.pulau) + '</b> <small class="g-redup">' +
+        g.wilayah.length + ' provinsi</small></label></legend><div class="' + kelasDaftar + '">' + g.wilayah.map(item).join('') + '</div></fieldset>';
+    }).join('');
+  }
+  function pasangCentangPulau(akar, ubah) {
+    $$('fieldset.g-pulau', akar).forEach(function (fs) {
+      var induk = $('.semua-pulau', fs), anak = $$('input.pv', fs);
+      function segar() {
+        var n = anak.filter(function (c) { return c.checked; }).length;
+        induk.checked = n === anak.length;
+        induk.indeterminate = n > 0 && n < anak.length;
+      }
+      induk.onchange = function () { anak.forEach(function (c) { c.checked = induk.checked; }); segar(); if (ubah) ubah(); };
+      anak.forEach(function (c) { c.addEventListener('change', function () { segar(); if (ubah) ubah(); }); });
+      fs.segar = segar;
+      segar();
+    });
+  }
+  function segarPulau(akar) { $$('fieldset.g-pulau', akar).forEach(function (fs) { if (fs.segar) fs.segar(); }); }
   function kelasIni() { return G.kelas.filter(function (k) { return k.id === G.kelasId; })[0]; }
   function chipJalur(k) { return '<span class="chip ' + esc(k) + '">' + esc(jalur(k).nama.replace('Jalur ', '')) + '</span>'; }
 
@@ -235,16 +274,19 @@
     }
     isi.innerHTML = '<div class="g-grid">' + r.kelas.map(function (k) {
       var maks = Math.max(1, k.jumlahSiswa);
-      var bar = k.wilayah.map(function (w) {
-        var p = Math.round(100 * w.tuntas / maks);
-        return '<div class="bar-w" title="' + esc(w.nama + ': ' + w.tuntas + ' pemain tuntas') + '"><span>' + esc(w.nama) + '</span><i><b style="width:' + p + '%"></b></i><em>' + w.tuntas + '</em></div>';
+      // 38 provinsi diringkas per pulau: jumlah bulu yang dikumpulkan pemain di pulau itu.
+      var bar = grupPulau(k.wilayah.map(function (w) { return Object.assign({ pulau: wilayah(w.kode).pulau }, w); })).map(function (g) {
+        var jml = g.wilayah.reduce(function (a, w) { return a + w.tuntas; }, 0);
+        var p = Math.round(100 * jml / (maks * g.wilayah.length));
+        var rinci = g.wilayah.map(function (w) { return w.nama + ' ' + w.tuntas; }).join(', ');
+        return '<div class="bar-w" title="' + esc(g.pulau + ' (' + g.wilayah.length + ' provinsi): ' + rinci) + '"><span>' + esc(g.pulau) + '</span><i><b style="width:' + p + '%"></b></i><em>' + jml + '</em></div>';
       }).join('');
       return '<section class="g-kartu"><div class="g-baris-alat" style="margin:0"><h2 style="margin:0">' + esc(k.nama) + '</h2>' + chipJalur(k.jalur) +
         (k.statusMain === 'tunggu' ? '<span class="chip draf">permainan dijeda</span>' : '') + '</div>' +
         '<div class="g-angka"><div><b>' + k.jumlahSiswa + '</b><small>pemain</small></div><div><b>' + k.aktifMingguIni + '</b><small>aktif minggu ini</small></div>' +
         '<div><b>' + k.baruMingguIni + '</b><small>pemain baru minggu ini</small></div>' +
         '<div><b>' + (k.akurasi === null ? '—' : k.akurasi + '%') + '</b><small>akurasi rata-rata</small></div></div>' +
-        '<h3>Pemain yang menuntaskan tiap wilayah</h3><div class="bar-wadah">' + bar + '</div>' +
+        '<h3>Bulu terkumpul per pulau</h3><div class="bar-wadah">' + bar + '</div>' +
         '<div class="aksi" style="margin-top:14px"><button type="button" class="tombol utama g-tombol-kecil" data-ke="sekarang" data-k="' + esc(k.id) + '">Kelas sekarang</button>' +
         '<button type="button" class="tombol sekunder g-tombol-kecil" data-ke="hasil" data-k="' + esc(k.id) + '">Nilai</button>' +
         '<button type="button" class="tombol sekunder g-tombol-kecil" data-ke="siswa" data-k="' + esc(k.id) + '">Pemain</button></div></section>';
@@ -368,20 +410,20 @@
       '<button type="button" class="tombol sekunder g-tombol-kecil" id="bSoalImpor">Impor dari spreadsheet</button><span class="spasi"></span>' +
       '<button type="button" class="tombol sekunder g-tombol-kecil" id="bMateri">Daftar materi</button></div></div>' +
       '<div class="g-baris-alat"><select id="fJalur"><option value="">Semua jalur</option>' + jb.map(function (j) { return '<option value="' + j + '">' + esc(jalur(j).nama) + '</option>'; }).join('') + '</select>' +
-      '<select id="fWil"><option value="">Semua wilayah</option></select>' +
+      '<select id="fWil"><option value="">Semua provinsi</option></select>' +
       '<select id="fMateri"><option value="">Semua materi</option>' + G.materi.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.nama) + '</option>'; }).join('') + '</select>' +
       '<select id="fStatus"><option value="">Semua status</option><option value="aktif">Aktif</option><option value="draf">Draf</option><option value="arsip">Arsip</option></select>' +
       '<input id="fCari" type="text" placeholder="Cari pertanyaan..."><span class="spasi"></span><span id="fJumlah" class="g-kecil"></span></div>' +
       '<div class="g-baris-alat" id="aksiMassal" hidden><b id="jmlPilih"></b><button type="button" class="tombol sekunder g-tombol-kecil" data-st="aktif">Aktifkan</button>' +
       '<button type="button" class="tombol sekunder g-tombol-kecil" data-st="draf">Jadikan draf</button><button type="button" class="tombol sekunder g-tombol-kecil" data-st="arsip">Arsipkan</button></div>' +
-      '<div class="g-tabel-wadah"><table class="g-tabel"><thead><tr><th><input type="checkbox" id="pilihSemua" aria-label="Pilih semua"></th><th>Wilayah</th><th>Jalur</th><th>Materi</th><th>Pertanyaan</th><th>Kunci</th><th>Status</th><th>Sumber</th><th></th></tr></thead><tbody id="tSoal"></tbody></table></div>';
+      '<div class="g-tabel-wadah"><table class="g-tabel"><thead><tr><th><input type="checkbox" id="pilihSemua" aria-label="Pilih semua"></th><th>Provinsi</th><th>Jalur</th><th>Materi</th><th>Pertanyaan</th><th>Kunci</th><th>Status</th><th>Sumber</th><th></th></tr></thead><tbody id="tSoal"></tbody></table></div>';
     $('#fJalur').value = FILTER.jalur;
     $('#fMateri').value = FILTER.materi;
     $('#fStatus').value = FILTER.status;
     $('#fCari').value = FILTER.cari;
     function isiWil() {
       var ws = G.boot.wilayah.filter(function (w) { return !FILTER.jalur || w.jalur.indexOf(FILTER.jalur) >= 0; });
-      $('#fWil').innerHTML = '<option value="">Semua wilayah</option>' + ws.map(function (w) { return '<option value="' + w.kode + '">' + esc(w.nama) + '</option>'; }).join('');
+      $('#fWil').innerHTML = '<option value="">Semua provinsi</option>' + opsiProvinsi(ws);
       if (ws.some(function (w) { return w.kode === FILTER.wilayah; })) $('#fWil').value = FILTER.wilayah; else FILTER.wilayah = '';
     }
     isiWil();
@@ -531,7 +573,7 @@
     var m = bukaModal(s ? 'Edit soal' : 'Tambah soal',
       '<form class="g-form" id="fSoal"><div class="tiga">' +
       '<div><label for="qJalur">Jalur</label><select id="qJalur">' + jb.map(function (j) { return '<option value="' + j + '">' + esc(jalur(j).nama) + '</option>'; }).join('') + '</select></div>' +
-      '<div><label for="qWil">Wilayah</label><select id="qWil"></select></div>' +
+      '<div><label for="qWil">Provinsi</label><select id="qWil"></select></div>' +
       '<div><label for="qMat">Materi</label><select id="qMat">' + G.materi.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nama) + '</option>'; }).join('') + '</select></div></div>' +
       '<div><label>Untuk kelas</label><div class="g-tingkat-daftar" id="qTingkat"></div><p class="bantuan">Centang semua bila soal cocok untuk semua kelas di jalur ini.</p></div>' +
       '<div><label for="qTanya">Pertanyaan</label><textarea id="qTanya" maxlength="300" required></textarea></div>' +
@@ -555,7 +597,7 @@
       var j = jalur($('#qJalur').value);
       var ws = G.boot.wilayah.filter(function (w) { return w.jalur.indexOf(j.kode) >= 0; });
       var lama = $('#qWil').value || (s && s.wilayah) || FILTER.wilayah;
-      $('#qWil').innerHTML = ws.map(function (w) { return '<option value="' + w.kode + '">' + esc(w.nama) + '</option>'; }).join('');
+      $('#qWil').innerHTML = opsiProvinsi(ws);
       if (ws.some(function (w) { return w.kode === lama; })) $('#qWil').value = lama;
       $$('.g-opsi-baris[data-h]', m).forEach(function (r, i) { r.hidden = i >= j.jmlPilihan; });
       $('#qBantuOpsi').textContent = j.nama + ' memakai ' + j.jmlPilihan + ' pilihan' + (j.kode === 'sarang' ? ' dan setiap pilihan wajib bergambar.' : '.');
@@ -678,7 +720,7 @@
     var m = bukaModal('Buat draf soal dengan AI',
       '<form class="g-form" id="fAI"><p class="ket">Garuda Cilik menyusun draf soal. Semua hasil berstatus <b>draf</b> dan baru muncul di game setelah Anda periksa dan aktifkan.</p>' +
       '<div class="tiga"><div><label for="aJalur">Jalur</label><select id="aJalur">' + jb.map(function (j) { return '<option value="' + j + '">' + esc(jalur(j).nama) + '</option>'; }).join('') + '</select></div>' +
-      '<div><label for="aWil">Wilayah</label><select id="aWil"></select></div>' +
+      '<div><label for="aWil">Provinsi</label><select id="aWil"></select></div>' +
       '<div><label for="aJml">Jumlah soal</label><input id="aJml" type="number" min="1" max="10" value="5"></div></div>' +
       '<div class="dua"><div><label for="aMat">Materi</label><select id="aMat"><option value="">Campuran</option>' + (G.materi || []).map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.nama) + '</option>'; }).join('') + '</select></div>' +
       '<div><label for="aTk">Untuk kelas</label><select id="aTk"></select></div></div>' +
@@ -686,7 +728,7 @@
       '<div class="aksi"><button type="submit" class="tombol utama">Buat draf</button></div><div id="aHasil"></div></form>');
     function isiWil() {
       var j = $('#aJalur').value, jj = jalur(j);
-      $('#aWil').innerHTML = G.boot.wilayah.filter(function (w) { return w.jalur.indexOf(j) >= 0; }).map(function (w) { return '<option value="' + w.kode + '">' + esc(w.nama) + '</option>'; }).join('');
+      $('#aWil').innerHTML = opsiProvinsi(G.boot.wilayah.filter(function (w) { return w.jalur.indexOf(j) >= 0; }));
       var o = '<option value="">Semua kelas di jalur ini</option>';
       for (var n = jj.kelasMin; n <= jj.kelasMax; n++) o += '<option value="' + n + '">Kelas ' + n + '</option>';
       $('#aTk').innerHTML = o;
@@ -714,7 +756,7 @@
   function imporSoal() {
     var m = bukaModal('Impor soal dari spreadsheet',
       '<form class="g-form" id="fImpor"><p class="ket">Baris pertama wajib berisi nama kolom: <code>' + KOLOM_IMPOR.join(', ') + '</code>. Kolom gambar dan status boleh kosong (status bawaan: draf). ' +
-      'Isi kolom wilayah dengan kode: ' + G.boot.wilayah.map(function (w) { return '<code>' + w.kode + '</code>'; }).join(', ') + '. Kolom jalur: <code>sarang</code>, <code>sayap</code>, atau <code>angkasa</code>. ' +
+      'Isi kolom wilayah dengan kode provinsi: ' + G.boot.wilayah.map(function (w) { return '<code>' + w.kode + '</code>'; }).join(', ') + '. Kolom jalur: <code>sarang</code>, <code>sayap</code>, atau <code>angkasa</code>. ' +
       'Kolom materi: ' + (G.materi || []).map(function (x) { return '<code>' + esc(x.id) + '</code>'; }).join(', ') + ' (atau nama materinya). Kolom tingkat: angka kelas, kosongkan bila untuk semua kelas di jalur itu.</p>' +
       '<div class="g-baris-alat" style="margin:0"><button type="button" class="tombol sekunder g-tombol-kecil" id="bTemplat">Unduh templat</button></div>' +
       '<textarea class="tsv" id="iTsv" placeholder="Salin dari Google Sheets lalu tempel di sini"></textarea>' +
@@ -764,26 +806,27 @@
       ['lima', 'Hanya 5 besar', 'Hanya lima teratas yang tampil. Pemain lain tidak diberi tahu peringkatnya; mereka melihat grafik kemajuan dirinya.'],
       ['sembunyi', 'Sembunyikan', 'Tidak ada papan skor dan peringkat. Pemain hanya membandingkan dengan hasilnya sendiri. Kelas ini juga tidak ikut papan skor gabungan di halaman depan.']
     ];
-    isi.innerHTML = '<section class="g-kartu"><h2>Wilayah yang boleh dijelajahi</h2><p class="ket">Wilayah yang tidak dicentang tampil terkunci di peta pemain ' + esc(k.nama) + '. Cocok untuk membuka wilayah bertahap. Bila sedang ada <b>misi</b>, wilayah mengikuti misi.</p>' +
-      '<div class="g-wilayah-daftar">' + ws.map(function (w) {
-        return '<label><input type="checkbox" value="' + w.kode + '"' + (terbuka.indexOf(w.kode) >= 0 ? ' checked' : '') + '><span><b>' + esc(w.nama) + '</b><br><small>' + esc(w.ikon) + '</small></span></label>';
-      }).join('') + '</div>' +
+    isi.innerHTML = '<section class="g-kartu"><h2>Provinsi yang boleh dijelajahi</h2><p class="ket">Provinsi yang tidak dicentang tampil terkunci di peta pemain ' + esc(k.nama) + '. Cocok untuk membuka satu pulau demi satu pulau sesuai bab yang sedang dipelajari. Bila sedang ada <b>misi</b>, provinsi mengikuti misi.</p>' +
+      '<div id="wDaftar">' + centangPulau(ws, 'g-wilayah-daftar', function (w) {
+        return '<label><input type="checkbox" class="pv" value="' + w.kode + '"' + (terbuka.indexOf(w.kode) >= 0 ? ' checked' : '') + '><span><b>' + esc(w.nama) + '</b><br><small>' + esc(w.ikon) + (w.ibuKota ? ' · ' + esc(w.ibuKota) : '') + '</small></span></label>';
+      }) + '</div>' +
       '<div class="aksi"><button type="button" class="tombol sekunder g-tombol-kecil" id="wSemua">Centang semua</button><button type="button" class="tombol sekunder g-tombol-kecil" id="wKosong">Kosongkan</button>' +
-      '<span class="spasi" style="flex:1"></span><button type="button" class="tombol utama" id="wSimpan">Simpan wilayah</button></div></section>' +
+      '<span class="spasi" style="flex:1"></span><button type="button" class="tombol utama" id="wSimpan">Simpan provinsi</button></div></section>' +
       '<section class="g-kartu"><h2>Papan skor kelas</h2><p class="ket">Papan skor bisa memotivasi, tetapi juga bisa membuat pemain yang sedang kesulitan minder. Pilih yang paling cocok untuk kelas ini.</p>' +
       '<div class="g-pilihan-papan">' + PILIHAN.map(function (p) {
         return '<label><input type="radio" name="papan" value="' + p[0] + '"' + (papan === p[0] ? ' checked' : '') + '><span><b>' + esc(p[1]) + '</b><small>' + esc(p[2]) + '</small></span></label>';
       }).join('') + '</div><div class="aksi"><button type="button" class="tombol utama" id="pSimpanPapan">Simpan papan skor</button></div></section>';
-    $('#wSemua').onclick = function () { $$('.g-wilayah-daftar input', isi).forEach(function (c) { c.checked = true; }); };
-    $('#wKosong').onclick = function () { $$('.g-wilayah-daftar input', isi).forEach(function (c) { c.checked = false; }); };
+    pasangCentangPulau($('#wDaftar'));
+    $('#wSemua').onclick = function () { $$('#wDaftar input.pv', isi).forEach(function (c) { c.checked = true; }); segarPulau($('#wDaftar')); };
+    $('#wKosong').onclick = function () { $$('#wDaftar input.pv', isi).forEach(function (c) { c.checked = false; }); segarPulau($('#wDaftar')); };
     $('#wSimpan').onclick = async function () {
-      var pilih = $$('.g-wilayah-daftar input:checked', isi).map(function (c) { return c.value; });
-      if (!pilih.length) { toast('Buka minimal satu wilayah.', true); return; }
+      var pilih = $$('#wDaftar input.pv:checked', isi).map(function (c) { return c.value; });
+      if (!pilih.length) { toast('Buka minimal satu provinsi.', true); return; }
       var selesai = tombolSibuk(this);
       try {
         await muat('kelasAtur', { kelasId: k.id, terbuka: pilih });
         await segarkanKelas();
-        toast('Wilayah ' + k.nama + ' disimpan. Pemain melihat perubahan di ekspedisi berikutnya.');
+        toast('Provinsi ' + k.nama + ' disimpan. Pemain melihat perubahan di ekspedisi berikutnya.');
       } catch (e) { toast(e.message, true); } finally { selesai(); }
     };
     $('#pSimpanPapan').onclick = async function () {
@@ -808,7 +851,7 @@
     if (lv.s === 'kuis' && umur > 2 * 60000) return { kunci: 'macet', teks: 'Diam ' + mnt + ' mnt di ' + wilNama(lv.w) };
     if (lv.s === 'kuis') return { kunci: 'main', teks: 'Menjawab di ' + wilNama(lv.w) };
     if (umur > 5 * 60000) return { kunci: 'macet', teks: 'Diam ' + mnt + ' mnt di peta' };
-    return { kunci: 'main', teks: 'Memilih wilayah di peta' };
+    return { kunci: 'main', teks: 'Memilih provinsi di peta' };
   }
   function lalu(ms) { var d = Math.max(0, Math.round(ms / 1000)); return d < 60 ? d + ' dtk lalu' : Math.round(d / 60) + ' mnt lalu'; }
 
@@ -829,8 +872,8 @@
         var n = lv.n || d.jumlahWilayah, wt = lv.wt || 0;
         return '<div class="g-live ' + st.kunci + '"><div class="gl-atas"><span class="gl-av">' + esc(s.avatar) + '</span><b>' + esc(s.nama) + '</b></div>' +
           '<span class="gl-status">' + esc(st.teks) + '</span>' +
-          '<div class="gl-bar" title="' + wt + ' dari ' + n + ' wilayah tuntas"><i style="width:' + Math.round(100 * wt / Math.max(1, n)) + '%"></i></div>' +
-          '<div class="gl-angka"><span>' + wt + '/' + n + ' wilayah</span><span class="gl-skor">' + (lv.t ? (lv.b || 0) + '/' + lv.t + ' benar' : '') + '</span></div>' +
+          '<div class="gl-bar" title="' + wt + ' dari ' + n + ' provinsi tuntas"><i style="width:' + Math.round(100 * wt / Math.max(1, n)) + '%"></i></div>' +
+          '<div class="gl-angka"><span>' + wt + '/' + n + ' provinsi</span><span class="gl-skor">' + (lv.t ? (lv.b || 0) + '/' + lv.t + ' benar' : '') + '</span></div>' +
           (s.live ? '<small class="gl-waktu">' + lalu(d.kini - lv.ts) + '</small>' : '') + '</div>';
       }).join('');
       var tunggu = d.statusMain === 'tunggu';
@@ -865,12 +908,12 @@
     var k = kelasIni();
     var hasil = await Promise.all([muat('tugasDaftar', { kelasId: k.id }), daftarMateri()]);
     var d = hasil[0];
-    isi.innerHTML = '<div class="g-kartu"><p class="ket">Misi mengarahkan ekspedisi semua pemain ' + esc(k.nama) + ' ke materi dan wilayah tertentu sampai tenggat. Selama misi berjalan, pemain hanya bisa menjelajahi wilayah misi dan mendapat soal dari materi misi. Nilainya bisa dilihat terpisah di menu Nilai &amp; hasil.</p>' +
+    isi.innerHTML = '<div class="g-kartu"><p class="ket">Misi mengarahkan ekspedisi semua pemain ' + esc(k.nama) + ' ke materi dan provinsi tertentu sampai tenggat. Selama misi berjalan, pemain hanya bisa menjelajahi provinsi misi dan mendapat soal dari materi misi. Nilainya bisa dilihat terpisah di menu Nilai &amp; hasil.</p>' +
       '<button type="button" class="tombol utama g-tombol-kecil" id="tBaru">+ Buat misi</button></div>' +
-      (d.tugas.length ? '<div class="g-tabel-wadah"><table class="g-tabel"><thead><tr><th>Misi</th><th>Materi & wilayah</th><th>Periode</th><th>Status</th><th class="angka">Mengerjakan</th><th class="angka">Tuntas</th><th class="angka">Rata-rata</th><th></th></tr></thead><tbody>' +
+      (d.tugas.length ? '<div class="g-tabel-wadah"><table class="g-tabel"><thead><tr><th>Misi</th><th>Materi & provinsi</th><th>Periode</th><th>Status</th><th class="angka">Mengerjakan</th><th class="angka">Tuntas</th><th class="angka">Rata-rata</th><th></th></tr></thead><tbody>' +
         d.tugas.map(function (t) {
           return '<tr><td><b>' + esc(t.judul) + '</b></td><td><small>' + (t.materi.length ? t.materi.map(namaMateri).map(esc).join(', ') : 'Semua materi') + '<br>' +
-            (t.wilayah.length ? t.wilayah.map(function (w) { return esc(wilayah(w).nama); }).join(', ') : 'Semua wilayah') + '</small></td>' +
+            (t.wilayah.length ? t.wilayah.map(function (w) { return esc(wilayah(w).nama); }).join(', ') : 'Semua provinsi') + '</small></td>' +
             '<td><small>' + tgl(t.mulai) + ' – ' + tgl(t.tenggat) + '</small></td><td><span class="chip ' + (t.status === 'berjalan' ? 'aktif' : t.status === 'terjadwal' ? 'draf' : 'arsip') + '">' + esc(NAMA_STATUS_TUGAS[t.status]) + '</span></td>' +
             '<td class="angka">' + t.mengerjakan + '</td><td class="angka">' + t.tuntas + '</td><td class="angka">' + (t.rataNilai === null ? '—' : t.rataNilai) + '</td>' +
             '<td class="aksi-sel"><button type="button" data-nilai="' + esc(t.id) + '">Lihat nilai</button><button type="button" data-edit="' + esc(t.id) + '">Edit</button>' +
@@ -882,7 +925,7 @@
     $$('[data-akhiri]', isi).forEach(function (b) {
       b.onclick = async function () {
         var t = d.tugas.filter(function (x) { return x.id === b.dataset.akhiri; })[0];
-        if (!await konfirmasi('Akhiri misi?', 'Pemain kembali bebas menjelajahi semua wilayah yang dibuka. Nilai misi tetap tersimpan.', 'Akhiri misi')) return;
+        if (!await konfirmasi('Akhiri misi?', 'Pemain kembali bebas menjelajahi semua provinsi yang dibuka. Nilai misi tetap tersimpan.', 'Akhiri misi')) return;
         try {
           await muat('tugasSimpan', { kelasId: k.id, id: t.id, judul: t.judul, materi: t.materi, wilayah: t.wilayah, mulai: t.mulai, tenggat: t.tenggat, aktif: false });
           toast('Misi diakhiri.');
@@ -901,15 +944,15 @@
       '<div><label>Materi</label><div class="g-centang-daftar" id="tMateri">' + mt.map(function (x) {
         return '<label class="g-centang"><input type="checkbox" value="' + esc(x.id) + '"' + (t && t.materi.indexOf(x.id) >= 0 ? ' checked' : '') + '>' + esc(x.nama) + ' <small class="g-redup">(' + x.soal[k.jalur] + ' soal)</small></label>';
       }).join('') + '</div><p class="bantuan">Kosongkan untuk semua materi.</p></div>' +
-      '<div><label>Wilayah</label><div class="g-centang-daftar" id="tWil">' + ws.map(function (w) {
-        return '<label class="g-centang"><input type="checkbox" value="' + w.kode + '"' + (!t || !t.wilayah.length || t.wilayah.indexOf(w.kode) >= 0 ? ' checked' : '') + '>' + esc(w.nama) + '</label>';
-      }).join('') + '</div></div>' +
+      '<div><label>Provinsi</label><div id="tWil">' + centangPulau(ws, 'g-centang-daftar', function (w) {
+        return '<label class="g-centang"><input type="checkbox" class="pv" value="' + w.kode + '"' + (!t || !t.wilayah.length || t.wilayah.indexOf(w.kode) >= 0 ? ' checked' : '') + '>' + esc(w.nama) + '</label>';
+      }) + '</div><p class="bantuan">Centang nama pulau untuk memilih semua provinsinya sekaligus.</p></div>' +
       '<div class="dua"><div><label for="tMulai">Mulai</label><input id="tMulai" type="date" value="' + (t ? keTanggal(t.mulai) : hariIni()) + '"></div>' +
       '<div><label for="tTenggat">Tenggat (sampai akhir hari)</label><input id="tTenggat" type="date" value="' + (t ? keTanggal(t.tenggat) : hariIni(7)) + '"></div></div>' +
       '<div id="tCek" class="g-ok" aria-live="polite">Menghitung soal yang tersedia...</div>' +
       '<div class="aksi"><button type="submit" class="tombol utama">' + (t ? 'Simpan misi' : 'Mulai misi') + '</button></div></form>');
     function data() {
-      var semuaW = $$('#tWil input', m).length, pilihW = $$('#tWil input:checked', m).map(function (c) { return c.value; });
+      var semuaW = $$('#tWil input.pv', m).length, pilihW = $$('#tWil input.pv:checked', m).map(function (c) { return c.value; });
       return {
         kelasId: k.id, id: t ? t.id : '', judul: $('#tJudul').value,
         materi: $$('#tMateri input:checked', m).map(function (c) { return c.value; }),
@@ -922,20 +965,22 @@
       var el = $('#tCek');
       if (!el) return;
       var x = data();
-      if (!$$('#tWil input:checked', m).length) { el.className = 'g-galat-daftar'; el.textContent = 'Pilih minimal satu wilayah.'; return; }
+      if (!$$('#tWil input.pv:checked', m).length) { el.className = 'g-galat-daftar'; el.textContent = 'Pilih minimal satu provinsi.'; return; }
       x.cekSaja = true;
       try {
         var r = await muat('tugasSimpan', x);
         if (!el.isConnected) return;
         var kurang = r.hitung.filter(function (h) { return h.total && h.total < r.soalPerWilayah; });
         el.className = r.kosong.length ? 'g-galat-daftar' : 'g-ok';
-        el.innerHTML = '<b>Soal tersedia per wilayah</b> (untuk kelas ' + esc(k.nama) + ' / seluruh jalur): ' +
+        el.innerHTML = '<b>Soal tersedia per provinsi</b> (untuk kelas ' + esc(k.nama) + ' / seluruh jalur): ' +
           r.hitung.map(function (h) { return esc(h.nama) + ' ' + h.setingkat + '/' + h.total; }).join(' · ') +
-          (r.kosong.length ? '<br>Wilayah tanpa soal akan dilewati: ' + r.kosong.map(esc).join(', ') + '.' : '') +
-          (kurang.length ? '<br>Beberapa wilayah punya kurang dari ' + r.soalPerWilayah + ' soal, jadi pemain menjawab lebih sedikit di sana.' : '');
+          (r.kosong.length ? '<br>Provinsi tanpa soal akan dilewati: ' + r.kosong.map(esc).join(', ') + '.' : '') +
+          (kurang.length ? '<br>Beberapa provinsi punya kurang dari ' + r.soalPerWilayah + ' soal, jadi pemain menjawab lebih sedikit di sana.' : '');
       } catch (e) { if (el.isConnected) { el.className = 'g-galat-daftar'; el.textContent = e.message; } }
     }
-    $$('#tMateri input, #tWil input', m).forEach(function (c) { c.onchange = function () { clearTimeout(cekT); cekT = setTimeout(cek, 300); }; });
+    var jadwalCek = function () { clearTimeout(cekT); cekT = setTimeout(cek, 300); };
+    $$('#tMateri input', m).forEach(function (c) { c.onchange = jadwalCek; });
+    pasangCentangPulau($('#tWil', m), jadwalCek);
     cek();
     $('#fTugas', m).onsubmit = async function (e) {
       e.preventDefault();
@@ -947,7 +992,7 @@
         var r = await muat('tugasSimpan', x);
         tutupModal();
         toast(t ? 'Misi disimpan.' : 'Misi dimulai. Pemain melihatnya saat memulai ekspedisi.');
-        if (r.kosong && r.kosong.length) toast('Wilayah tanpa soal dilewati: ' + r.kosong.join(', '), true);
+        if (r.kosong && r.kosong.length) toast('Provinsi tanpa soal dilewati: ' + r.kosong.join(', '), true);
         HAL.tugas($('#gIsi'));
       } catch (err) { toast(err.message, true); selesai(); }
     };
@@ -1035,10 +1080,10 @@
           return '<tr><td>' + tglJam(s.mulai) + (s.tugas ? ' <span class="chip">misi</span>' : '') + '</td><td class="angka">' + angka(s.skor) + '</td><td class="angka">' + s.benar + '/' + s.total + '</td><td class="angka">' + Math.round(s.durasi / 60) + ' mnt</td><td>' + esc(s.status) + '</td></tr>';
         }).join('') : '<tr><td colspan="5" class="g-kosong">Belum pernah bermain.</td></tr>') + '</tbody></table></div>' +
         '<h3 style="margin-top:18px">Soal yang masih salah (' + d.soalSalah.length + ')</h3>' +
-        (d.soalSalah.length ? '<div class="g-tabel-wadah"><table class="g-tabel"><thead><tr><th>Wilayah</th><th>Materi</th><th>Pertanyaan</th><th>Kunci</th></tr></thead><tbody>' +
+        (d.soalSalah.length ? '<div class="g-tabel-wadah"><table class="g-tabel"><thead><tr><th>Provinsi</th><th>Materi</th><th>Pertanyaan</th><th>Kunci</th></tr></thead><tbody>' +
           d.soalSalah.map(function (q) { return '<tr><td>' + esc(wilayah(q.wilayah).nama) + '</td><td><small>' + esc(namaMateri(q.materi)) + '</small></td><td class="potong">' + esc(q.pertanyaan) + '</td><td>' + esc(q.kunci) + '</td></tr>'; }).join('') +
           '</tbody></table></div><p class="bantuan">Pemain bisa melatih soal ini lewat tombol "Latihan soal yang salah" di game.</p>' : '<p class="ket">Tidak ada. Semua soal yang pernah salah sudah diperbaiki.</p>') +
-        '<h3 style="margin-top:18px">Jawaban (3 ekspedisi terakhir)</h3><div class="g-tabel-wadah"><table class="g-tabel"><thead><tr><th>Wilayah</th><th>Pertanyaan</th><th>Jawaban pemain</th><th>Kunci</th><th class="angka">Poin</th></tr></thead><tbody>' +
+        '<h3 style="margin-top:18px">Jawaban (3 ekspedisi terakhir)</h3><div class="g-tabel-wadah"><table class="g-tabel"><thead><tr><th>Provinsi</th><th>Pertanyaan</th><th>Jawaban pemain</th><th>Kunci</th><th class="angka">Poin</th></tr></thead><tbody>' +
         (d.jawaban.length ? d.jawaban.map(function (j) {
           return '<tr><td>' + esc(wilayah(j.wilayah).nama) + '</td><td class="potong">' + esc(j.pertanyaan) + '</td><td>' + (j.benar ? '✓ ' : '✗ ') + esc(j.pilihan) + (j.percobaan > 1 ? ' <small>(percobaan ke-2)</small>' : '') + '</td><td>' + esc(j.kunci) + '</td><td class="angka">' + j.poin + '</td></tr>';
         }).join('') : '<tr><td colspan="5" class="g-kosong">Belum ada jawaban.</td></tr>') + '</tbody></table></div>';
@@ -1078,19 +1123,19 @@
     var k = kelasIni();
     var d = await muat('analitik', { kelasId: G.kelasId });
     isi.innerHTML =
-      '<section class="g-kartu"><h2>Akurasi per wilayah</h2><p class="ket">Persentase jawaban benar ' + esc(k.nama) + ' di setiap wilayah. Merah di bawah 50%, jingga di bawah 70%.</p>' +
-      grafikBatang(d.perWilayah.map(function (w) { return { label: w.nama, nilai: w.persenBenar, teks: w.persenBenar === null ? '—' : w.persenBenar + '%' }; }), { maks: 100, label: 'Akurasi per wilayah' }) +
-      '<p class="bantuan">Tanda — berarti belum ada jawaban di wilayah itu.</p></section>' +
+      '<section class="g-kartu"><h2>Akurasi per provinsi</h2><p class="ket">Persentase jawaban benar ' + esc(k.nama) + ' di setiap provinsi. Merah di bawah 50%, jingga di bawah 70%.</p>' +
+      grafikBatang(d.perWilayah.map(function (w) { return { label: w.nama, nilai: w.persenBenar, teks: w.persenBenar === null ? '—' : w.persenBenar + '%' }; }), { maks: 100, label: 'Akurasi per provinsi' }) +
+      '<p class="bantuan">Tanda — berarti belum ada jawaban di provinsi itu.</p></section>' +
       '<section class="g-kartu"><h2>Pemain aktif per minggu</h2><p class="ket">Jumlah pemain berbeda yang bermain dalam 8 minggu terakhir.</p>' +
       grafikKolom(d.aktifMingguan.map(function (m) { var t = new Date(m.akhir); return { label: t.getDate() + ' ' + BLN[t.getMonth()], nilai: m.siswa }; }), { label: 'Pemain aktif per minggu' }) + '</section>' +
       '<section class="g-kartu"><div class="g-baris-alat" style="margin:0 0 10px"><h2 style="margin:0">10 soal tersulit</h2><span class="spasi"></span><button type="button" class="tombol sekunder g-tombol-kecil" id="anUnduh">Unduh CSV</button></div>' +
       '<p class="ket">Soal dengan persentase benar terendah (minimal dijawab 3 kali). Pengecoh = pilihan salah yang paling sering dipilih.</p>' +
-      '<div class="g-tabel-wadah"><table class="g-tabel"><thead><tr><th>Pertanyaan</th><th>Wilayah</th><th class="angka">Benar</th><th>Pengecoh terbanyak</th><th>Kunci</th></tr></thead><tbody>' +
+      '<div class="g-tabel-wadah"><table class="g-tabel"><thead><tr><th>Pertanyaan</th><th>Provinsi</th><th class="angka">Benar</th><th>Pengecoh terbanyak</th><th>Kunci</th></tr></thead><tbody>' +
       (d.soalSulit.length ? d.soalSulit.map(function (s) {
         return '<tr><td class="potong">' + esc(s.pertanyaan) + '</td><td>' + esc(wilayah(s.wilayah).nama) + '</td><td class="angka">' + s.persenBenar + '% <small>(' + s.dijawab + ')</small></td><td>' + esc(s.pengecoh || '—') + (s.jumlahPengecoh ? ' <small>(' + s.jumlahPengecoh + ')</small>' : '') + '</td><td>' + esc(s.kunci) + '</td></tr>';
       }).join('') : '<tr><td colspan="5" class="g-kosong">Belum cukup data. Soal perlu dijawab minimal 3 kali.</td></tr>') + '</tbody></table></div></section>';
     $('#anUnduh').onclick = function () {
-      unduhCsv('soal-tersulit-' + k.nama + '.csv', ['Pertanyaan', 'Wilayah', 'Persen benar', 'Dijawab', 'Pengecoh terbanyak', 'Kunci'],
+      unduhCsv('soal-tersulit-' + k.nama + '.csv', ['Pertanyaan', 'Provinsi', 'Persen benar', 'Dijawab', 'Pengecoh terbanyak', 'Kunci'],
         d.soalSulit.map(function (s) { return [s.pertanyaan, wilayah(s.wilayah).nama, s.persenBenar, s.dijawab, s.pengecoh, s.kunci]; }));
     };
   };
@@ -1100,8 +1145,8 @@
     var d = await muat('logAI', {});
     var nmKelas = {};
     G.kelas.forEach(function (k) { nmKelas[k.id] = k.nama; });
-    isi.innerHTML = '<div class="g-kartu"><p class="ket">200 pertanyaan terakhir pemain kepada Garuda Cilik. Status <b>ditolak</b> berarti pertanyaan disaring karena kata kasar atau data pribadi; <b>cadangan</b> berarti AI sedang tidak tersedia dan pemain mendapat fakta wilayah.</p></div>' +
-      '<div class="g-tabel-wadah"><table class="g-tabel"><thead><tr><th>Waktu</th><th>Pemain</th><th>Wilayah</th><th>Jenis</th><th>Pertanyaan</th><th>Jawaban</th><th>Status</th></tr></thead><tbody>' +
+    isi.innerHTML = '<div class="g-kartu"><p class="ket">200 pertanyaan terakhir pemain kepada Garuda Cilik. Status <b>ditolak</b> berarti pertanyaan disaring karena kata kasar atau data pribadi; <b>cadangan</b> berarti AI sedang tidak tersedia dan pemain mendapat fakta provinsi.</p></div>' +
+      '<div class="g-tabel-wadah"><table class="g-tabel"><thead><tr><th>Waktu</th><th>Pemain</th><th>Provinsi</th><th>Jenis</th><th>Pertanyaan</th><th>Jawaban</th><th>Status</th></tr></thead><tbody>' +
       (d.log.length ? d.log.map(function (l) {
         return '<tr><td>' + tglJam(l.waktu) + '</td><td>' + esc(l.nama) + (nmKelas[l.kelasId] ? ' <small>(' + esc(nmKelas[l.kelasId]) + ')</small>' : '') + '</td><td>' + esc(wilayah(l.wilayah).nama) + '</td><td>' + esc(l.jenis) + '</td>' +
           '<td class="potong">' + esc(l.pertanyaan) + '</td><td class="potong">' + esc(l.jawaban) + '</td><td><span class="chip ' + (l.status === 'ditolak' ? 'merah' : l.status === 'ok' ? 'aktif' : '') + '">' + esc(l.status) + '</span></td></tr>';
@@ -1190,7 +1235,7 @@
       '<p class="bantuan">Pemain dengan nilai di bawah batas tuntas masuk daftar remedial di menu Nilai &amp; hasil. Game ini terbuka untuk umum, jadi tidak memakai nama sekolah: setiap pemain menulis asal sekolahnya sendiri.</p>' +
       '<div class="aksi"><button type="submit" class="tombol utama">Simpan</button></div></form>' +
       '<p class="bantuan" style="margin-top:12px">Versi ' + esc(d.versi) + ' · Antrean simpan: ' + d.antrean + ' catatan menunggu (dikirim otomatis paling lama tiap 5 menit).</p></section>' +
-      '<section class="g-kartu"><h2>Garuda Cilik (AI)</h2><p class="ket">Garuda Cilik memakai Gemini API. Tanpa kunci API, pemain tetap bisa bertanya dan mendapat fakta wilayah sebagai jawaban cadangan.</p>' +
+      '<section class="g-kartu"><h2>Garuda Cilik (AI)</h2><p class="ket">Garuda Cilik memakai Gemini API. Tanpa kunci API, pemain tetap bisa bertanya dan mendapat fakta provinsi sebagai jawaban cadangan.</p>' +
       '<form class="g-form" id="fAI"><div class="tiga"><div style="display:flex;align-items:flex-end"><label class="g-centang"><input type="checkbox" id="pAI"' + (d.ai_aktif ? ' checked' : '') + '>Nyalakan Garuda Cilik</label></div>' +
       '<div><label for="pBatas">Pertanyaan per pemain per ekspedisi</label><input id="pBatas" type="number" min="0" max="50" value="' + esc(d.batas_ai_per_sesi) + '"></div>' +
       '<div><label for="pModel">Nama model Gemini</label><input id="pModel" maxlength="60" value="' + esc(d.ai_model) + '"></div></div>' +
@@ -1199,7 +1244,7 @@
       '<input id="pKunci" type="password" autocomplete="off" placeholder="Tempel kunci API baru dari Google AI Studio"></div>' +
       '<div class="aksi"><button type="button" class="tombol sekunder" id="pHapusKunci">Hapus kunci</button><button type="submit" class="tombol utama">Simpan & uji kunci</button></div><div id="pHasilKunci"></div></form></section>' +
       '<section class="g-kartu"><h2>Aturan jalur</h2><p class="ket">Perubahan berlaku untuk ekspedisi yang dimulai setelah disimpan.</p>' +
-      '<div class="g-tabel-wadah"><table class="g-tabel"><thead><tr><th>Jalur</th><th>Detik/soal</th><th>Soal/wilayah</th><th>Narasi otomatis</th><th>Bonus waktu</th><th>Bonus kombo</th><th>Kesempatan kedua</th><th>Petunjuk</th></tr></thead><tbody>' +
+      '<div class="g-tabel-wadah"><table class="g-tabel"><thead><tr><th>Jalur</th><th>Detik/soal</th><th>Soal/provinsi</th><th>Narasi otomatis</th><th>Bonus waktu</th><th>Bonus kombo</th><th>Kesempatan kedua</th><th>Petunjuk</th></tr></thead><tbody>' +
       d.jalur.map(function (j) {
         var c = function (k) { return '<td><input type="checkbox" data-j="' + j.kode + '" data-f="' + k + '"' + (j[k] ? ' checked' : '') + ' aria-label="' + k + '"></td>'; };
         return '<tr><td><b>' + esc(j.nama) + '</b><br><small>kelas ' + j.kelasMin + '–' + j.kelasMax + '</small></td>' +
@@ -1258,7 +1303,7 @@
   function detik(ms) { return (ms / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' dtk'; }
 
   HAL.uji = async function (isi) {
-    isi.innerHTML = '<section class="g-kartu"><h2>Uji satu kelas penuh</h2><p class="ket">Alat ini menirukan satu kelas yang bermain bersamaan: membuat kelas sementara berisi pemain tiruan, lalu setiap pemain tiruan masuk, terbang ke 2 wilayah, menjawab soal, dan menyelesaikan ekspedisi dari browser ini. ' +
+    isi.innerHTML = '<section class="g-kartu"><h2>Uji satu kelas penuh</h2><p class="ket">Alat ini menirukan satu kelas yang bermain bersamaan: membuat kelas sementara berisi pemain tiruan, lalu setiap pemain tiruan masuk, terbang ke 2 provinsi, menjawab soal, dan menyelesaikan ekspedisi dari browser ini. ' +
       'Hasilnya menunjukkan apakah server Google Anda sanggup melayani satu kelas. Semua data uji dihapus otomatis di akhir.</p>' +
       (API.demo ? '<div class="g-galat-daftar" style="margin-bottom:12px">Ini mode demo: permintaan diproses di browser, jadi waktu yang tercatat bukan waktu server Google. Jalankan alat ini setelah aplikasi terpasang.</div>' : '') +
       '<form class="g-form" id="fUji"><div class="tiga"><div><label for="uN">Jumlah pemain tiruan</label><input id="uN" type="number" min="5" max="40" value="35"></div>' +

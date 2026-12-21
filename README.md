@@ -2,7 +2,7 @@
 
 *Kenali negerimu dari angkasa.*
 
-Game kuis geografi dan budaya Indonesia untuk anak SD kelas 1–6, terbuka untuk umum. Siswa terbang bersama Garuda Cilik di atas peta 3D Indonesia, menjawab soal di setiap wilayah, lalu mengumpulkan bulu sampai sayap Garuda lengkap.
+Game kuis geografi dan budaya Indonesia untuk anak SD kelas 1–6, terbuka untuk umum. Siswa terbang bersama Garuda Cilik di atas peta 3D Indonesia, menjelajahi 38 provinsi dan menjawab soal tentang budaya serta alamnya, lalu mengumpulkan bulu sampai sayap Garuda lengkap.
 
 ## Isi folder ini (situs GAME untuk GitHub Pages)
 
@@ -40,7 +40,16 @@ Baca `PANDUAN-INSTALASI.md`. Ringkasnya:
 3. Kirim **isi folder ini** ke repository `ekspedisi-garuda-cilik`, lalu aktifkan GitHub Pages (branch `main`, folder `/ (root)`).
 4. Kirim isi folder `ekspedisi-garuda-cilik-admin` ke repository kedua dengan nama yang sama, lalu aktifkan GitHub Pages juga.
 
-## Baru di versi 1.2: game untuk umum
+## Baru di versi 1.3: 38 provinsi
+
+- Peta berisi 38 provinsi Indonesia (sebelumnya 11 wilayah), masing-masing dengan ikon, ibu kota, dan fakta.
+- 342 soal provinsi baru (3 soal per provinsi di setiap jalur), total 672 soal tentang budaya, kuliner, alam, satwa, dan sejarah.
+- **Piagam Penjelajah per pulau**: tuntaskan semua provinsi di satu pulau dalam satu ekspedisi untuk mendapat piagamnya.
+- Peta menata pin otomatis: ukuran ikon menyesuaikan kepadatan dan nama provinsi yang bertabrakan disembunyikan.
+- Daftar provinsi, koleksi bulu, dan pilihan provinsi di panel admin dikelompokkan per pulau.
+- Pembaruan dari versi 1.2 memindahkan soal, bulu, jawaban, misi, dan provinsi terbuka kelas ke provinsi yang sesuai.
+
+## Versi 1.2: game untuk umum
 
 - Pemain memilih Kelas 1–6, lalu membuat profil sendiri: nama pemain, asal sekolah, dan avatar. Tidak ada PIN, kode kelas, atau nama sekolah yang dipasang.
 - Setiap pemain mendapat **kode pemain** 6 huruf untuk lanjut di perangkat lain. Perangkat yang sama mengingat sampai 6 pemain.
@@ -50,9 +59,9 @@ Baca `PANDUAN-INSTALASI.md`. Ringkasnya:
 
 ## Baru di versi 1.1
 
-- 330 soal contoh, masing-masing bermateri dan bertingkat kelas, sehingga kelas 1 dan kelas 2 tidak mendapat soal yang sama.
-- Tahan untuk satu kelas penuh: jawaban di tengah wilayah tidak menyentuh spreadsheet, hasil per wilayah disimpan lewat antrean, dan menu **Uji beban** mengukur kesiapan server Anda.
-- **Tugas** bertenggat per materi dan wilayah, **Kelas sekarang** (pantau langsung, aba-aba mulai, mode proyektor), dan **Nilai & hasil** (nilai per materi, tuntas/remedial, CSV, cetak).
+- Soal contoh bermateri dan bertingkat kelas, sehingga kelas 1 dan kelas 2 tidak mendapat soal yang sama.
+- Tahan untuk satu kelas penuh: jawaban di tengah provinsi tidak menyentuh spreadsheet, hasil per provinsi disimpan lewat antrean, dan menu **Uji beban** mengukur kesiapan server Anda.
+- **Tugas** bertenggat per materi dan provinsi, **Kelas sekarang** (pantau langsung, aba-aba mulai, mode proyektor), dan **Nilai & hasil** (nilai per materi, tuntas/remedial, CSV, cetak).
 - Pilihan papan skor per kelas, grafik kemajuan diri siswa, latihan soal yang salah.
 - Akomodasi per siswa (waktu tambahan, soal selalu dibacakan), tes suara, unggah gambar dan rekam suara langsung dari form soal.
 

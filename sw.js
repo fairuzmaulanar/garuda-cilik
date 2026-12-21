@@ -5,7 +5,7 @@
  * Server Apps Script, situs lain (font, pustaka), dan panel admin (admin/ atau admin.html) tidak disentuh.
  * Ganti VERSI bila daftar INTI berubah.
  */
-var VERSI = 'egc-1.2.0-pwa1';
+var VERSI = 'egc-1.3.0';
 var INTI = [
   './', './index.html', './verifikasi.html', './manifest.json',
   './css/style.css', './js/config.js', './js/api.js', './js/suara.js', './js/peta-data.js', './js/peta.js',

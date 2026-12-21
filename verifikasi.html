@@ -43,8 +43,9 @@
       return;
     }
     el.innerHTML = '<div class="v-ikon ok">✓</div><p class="kicker gelap">EKSPEDISI GARUDA CILIK</p><h1>Piagam asli</h1>' +
-      '<p>Piagam ini tercatat resmi di Ekspedisi Garuda Cilik.</p>' +
-      '<dl><dt>Nama</dt><dd>' + esc(r.nama) + '</dd>' + (r.sekolah ? '<dt>Asal sekolah</dt><dd>' + esc(r.sekolah) + '</dd>' : '') + '<dt>Kelas</dt><dd>' + esc(r.kelas) + '</dd><dt>Pangkat</dt><dd>' + esc(r.pangkat) + '</dd>' +
+      '<p>' + (r.pulau ? 'Piagam Penjelajah ' + esc(r.pulau) + ' ini' : 'Piagam ini') + ' tercatat resmi di Ekspedisi Garuda Cilik.</p>' +
+      '<dl><dt>Nama</dt><dd>' + esc(r.nama) + '</dd>' +
+      (r.pulau ? '<dt>Penjelajah</dt><dd>' + esc(r.pulau) + ' (' + Number(r.jumlahWilayah) + ' provinsi)</dd>' : '') + (r.sekolah ? '<dt>Asal sekolah</dt><dd>' + esc(r.sekolah) + '</dd>' : '') + '<dt>Kelas</dt><dd>' + esc(r.kelas) + '</dd><dt>Pangkat</dt><dd>' + esc(r.pangkat) + '</dd>' +
       '<dt>Skor</dt><dd>' + Number(r.skor).toLocaleString('id-ID') + '</dd><dt>Terbit</dt><dd>' + tgl(r.terbit) + '</dd></dl>' +
       '<p class="kecil">ID ' + esc(r.id) + '</p>';
   }).catch(function (e) {

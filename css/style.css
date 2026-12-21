@@ -74,15 +74,18 @@ body.jalur-sarang .peta[data-mode="2d"] { background: radial-gradient(ellipse at
 .pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 body.tampil-masuk .pins { display: none; }
 .pin {
-  position: absolute; left: 0; top: 0; translate: -50% -22px;
+  --uk: 44px;
+  position: absolute; left: 0; top: 0; translate: -50% calc(var(--uk) / -2);
   pointer-events: auto; border: 0; background: none; padding: 0;
   display: flex; flex-direction: column; align-items: center; gap: 4px;
   will-change: transform;
 }
-.pin.atas { flex-direction: column-reverse; translate: -50% calc(-100% + 22px); }
+.pin.atas { flex-direction: column-reverse; translate: -50% calc(-100% + var(--uk) / 2); }
+.pin.kanan { flex-direction: row; translate: calc(var(--uk) / -2) -50%; }
+.pin.kiri { flex-direction: row-reverse; translate: calc(-100% + var(--uk) / 2) -50%; }
 .pin-ikon {
-  width: 44px; height: 44px; border-radius: 50%;
-  display: grid; place-items: center; font-size: 22px;
+  width: var(--uk); height: var(--uk); border-radius: 50%;
+  display: grid; place-items: center; font-size: calc(var(--uk) * .5);
   background: var(--krem); border: 3px solid var(--emas);
   box-shadow: 0 6px 16px rgba(10, 15, 35, .35);
   transition: transform .2s ease, box-shadow .2s ease;
@@ -95,6 +98,10 @@ body.tampil-masuk .pins { display: none; }
   box-shadow: 0 4px 10px rgba(10, 15, 35, .25);
 }
 .pin-tanda { position: absolute; top: -6px; right: -6px; width: 20px; height: 20px; border-radius: 50%; display: none; }
+/* Nama provinsi yang bertabrakan disembunyikan; muncul lagi saat pin disentuh, disorot, atau dipilih. */
+.pin.tanpa-label .pin-nama { display: none; }
+.pin.tanpa-label:hover .pin-nama, .pin.tanpa-label:focus-visible .pin-nama, .pin.aktif .pin-nama { display: block; }
+.pin:hover, .pin:focus-visible, .pin.aktif { z-index: 2; }
 .pin.tuntas .pin-ikon { border-color: var(--hijau); }
 .pin.tuntas .pin-tanda, .pin.emas .pin-tanda, .pin.terkunci .pin-tanda {
   display: block; background: var(--emas) center/12px no-repeat; border: 2px solid var(--krem);
@@ -291,8 +298,16 @@ body:not(.tampil-masuk) .tirai-masuk { display: none; }
 .hud-nama { min-width: 0; }
 .hud-nama b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
 .hud-nama small { display: block; font-family: var(--f-mono); font-size: 11px; color: rgba(251, 243, 228, .7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
-.hud-bulu { display: flex; align-items: flex-end; gap: 3px; padding: 0 12px; border-left: 1px solid rgba(251, 243, 228, .15); border-right: 1px solid rgba(251, 243, 228, .15); }
-.hud-bulu svg { width: 12px; height: 26px; }
+.hud-bulu { flex: 1; max-width: 460px; display: flex; align-items: center; gap: 10px; padding: 0 14px; min-width: 210px; border-left: 1px solid rgba(251, 243, 228, .15); border-right: 1px solid rgba(251, 243, 228, .15); }
+.hud-bulu svg { width: 14px; height: 30px; flex: none; }
+.hb-angka small { display: block; font-family: var(--f-mono); font-size: 10px; letter-spacing: .14em; color: rgba(251, 243, 228, .62); }
+.hb-angka b { font-family: var(--f-mono); font-size: 21px; white-space: nowrap; }
+.hb-angka b span { font-size: 13px; color: rgba(251, 243, 228, .62); font-weight: 400; }
+/* Kemajuan per pulau: satu ruas per pulau, panjangnya sebanding dengan jumlah provinsinya. */
+.hb-pulau { flex: 1; display: flex; gap: 3px; min-width: 120px; align-self: flex-end; margin-bottom: 7px; }
+.hb-pulau i { height: 8px; border-radius: 4px; background: rgba(251, 243, 228, .18); overflow: hidden; display: block; }
+.hb-pulau u { display: block; height: 100%; background: var(--emas); text-decoration: none; transition: width .5s ease; }
+.hb-pulau i.penuh u { background: var(--emas-terang); }
 .hud-bulu .kosong path { fill: none; stroke: rgba(251, 243, 228, .4); stroke-dasharray: 3 2; }
 .hud-bulu .isi path { fill: var(--emas); stroke: var(--emas-tua); }
 .hud-bulu .emas path { fill: var(--emas-terang); stroke: #B07A10; }
@@ -330,6 +345,9 @@ body:not(.tampil-masuk) .tirai-masuk { display: none; }
 .kartu-wilayah h2 { font-family: var(--f-judul); font-weight: 600; font-size: 34px; line-height: 1.05; margin-bottom: 10px; }
 .kw-fakta { font-size: 16px; line-height: 1.6; margin: 0 0 12px; }
 .kw-status { font-family: var(--f-mono); font-size: 12px; color: var(--tinta-2); margin: 0 0 16px; }
+.kw-info { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 12px; }
+.kw-info span { font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--krem-2); color: var(--tinta-2); }
+.kw-info b { color: var(--tinta); }
 .aksi { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
 .kuis {
@@ -432,6 +450,15 @@ body:not(.tampil-masuk) .tirai-masuk { display: none; }
 .daftar-wilayah .st.kunci { background: #E5E6EC; color: #6A7085; }
 .koleksi-sub { color: var(--tinta-2); margin: 0 0 6px; }
 .koleksi-daftar li { display: flex; justify-content: space-between; padding: 8px 2px; border-bottom: 1px dashed var(--garis); font-size: 15px; }
+.koleksi-daftar li .isi { color: var(--emas-tua); font-weight: 600; }
+.koleksi-daftar li .emas { color: #B07A10; font-weight: 700; }
+.koleksi-daftar li .belum { color: var(--tinta-2); }
+/* Judul pulau di daftar provinsi & koleksi */
+.daftar-wilayah li.grup-pulau, .koleksi-daftar li.grup-pulau { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 4px 6px; border-bottom: 2px solid var(--emas); }
+.daftar-wilayah li.grup-pulau:first-child, .koleksi-daftar li.grup-pulau:first-child { padding-top: 4px; }
+li.grup-pulau h3 { font-family: var(--f-judul); font-weight: 600; font-size: 19px; margin: 0; }
+li.grup-pulau .gp-angka { font-family: var(--f-mono); font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--krem-2); }
+li.grup-pulau .gp-angka.penuh { background: #FBE7A8; }
 .sayap-wadah { display: grid; place-items: center; }
 .sayap-wadah svg { width: 100%; max-width: 360px; height: auto; }
 .sayap-wadah.besar svg { max-width: 420px; }
@@ -439,6 +466,10 @@ body:not(.tampil-masuk) .tirai-masuk { display: none; }
 .garuda-sayap .bulu.isi { fill: var(--emas); stroke: var(--emas-tua); stroke-width: 2; }
 .garuda-sayap .bulu.emas { fill: var(--emas-terang); stroke: #B07A10; stroke-width: 2; }
 .garuda-sayap .rachis { stroke: rgba(31, 43, 77, .35); stroke-width: 1.5; fill: none; }
+/* 38 bulu: bulu kosong dibuat lembut supaya bulu yang terisi menonjol */
+.garuda-sayap.rapat .bulu.kosong { fill: rgba(201, 151, 58, .1); stroke: rgba(201, 151, 58, .55); stroke-width: 1; stroke-dasharray: none; }
+.garuda-sayap.rapat .bulu.isi, .garuda-sayap.rapat .bulu.emas { stroke-width: 1.4; }
+.garuda-sayap.rapat .rachis { stroke-width: 1; }
 .garuda-sayap .badan { fill: var(--emas); }
 .garuda-sayap .dada { fill: #E7C27A; }
 .garuda-sayap .kepala { fill: var(--krem); stroke: var(--emas); stroke-width: 3; }
@@ -497,9 +528,7 @@ body.jalur-sarang .opsi .huruf, body.jalur-sarang .opsi .tanda { display: none; 
 body.jalur-sarang .opsi .gbr { display: grid; place-items: center; font-size: 64px; line-height: 1; height: 84px; }
 body.jalur-sarang .opsi .gbr img { max-width: 100%; max-height: 84px; }
 body.jalur-sarang .tombol { height: 56px; font-size: 18px; }
-body.jalur-sarang .pin-ikon { width: 56px; height: 56px; font-size: 28px; }
-body.jalur-sarang .pin { translate: -50% -28px; }
-body.jalur-sarang .pin.atas { translate: -50% calc(-100% + 28px); }
+body.jalur-sarang .pin { --uk: 56px; }
 body.jalur-sarang .pin-nama { font-size: 14px; }
 body.jalur-sarang .hud { background: linear-gradient(180deg, rgba(36, 72, 120, .85), rgba(36, 72, 120, .55)); }
 
@@ -551,7 +580,11 @@ body.jalur-sarang .hud { background: linear-gradient(180deg, rgba(36, 72, 120, .
   .hud { flex-wrap: wrap; gap: 8px 10px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; }
   .hud-siapa { order: 1; flex: 1; }
   .hud-angka { order: 2; gap: 12px; }
-  .hud-bulu { order: 3; border: 0; padding: 0; flex: 1; }
+  .hud-bulu { order: 3; border: 0; padding: 0; flex: 1 1 100%; max-width: none; min-width: 0; gap: 8px; }
+  .hud-bulu svg { width: 11px; height: 24px; }
+  .hb-angka small { display: none; }
+  .hb-angka b { font-size: 17px; }
+  .hb-pulau { align-self: center; margin: 0; }
   .hud-tombol { order: 4; gap: 4px; }
   .bulat { width: 38px; height: 38px; }
   .hud-nama b { max-width: 110px; }

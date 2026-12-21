@@ -29,7 +29,7 @@
     <p class="kicker" id="kicker">EKSPEDISI · GARUDA CILIK</p>
     <h1 class="judul">Ekspedisi<br>Garuda Cilik</h1>
     <p class="tagline">Kenali negerimu dari angkasa.</p>
-    <p class="intro">Terbang bersama Garuda Cilik ke penjuru Indonesia. Jawab soal di setiap wilayah, kumpulkan bulu, dan lengkapi sayap Garuda.</p>
+    <p class="intro">Terbang bersama Garuda Cilik ke penjuru Indonesia. Jelajahi 38 provinsi, jawab soal tentang budaya dan alamnya, kumpulkan bulu, dan lengkapi sayap Garuda.</p>
 
     <form id="fMasuk" class="kartu kartu-masuk" autocomplete="off" novalidate>
       <!-- Pemain yang pernah bermain di perangkat ini -->
@@ -87,9 +87,9 @@
     </form>
 
     <ol class="langkah-langkah">
-      <li><b>01</b><span>Pilih wilayah di peta atau di daftar.</span></li>
+      <li><b>01</b><span>Pilih provinsi di peta atau di daftar.</span></li>
       <li><b>02</b><span>Jawab soal dan baca pembahasannya.</span></li>
-      <li><b>03</b><span>Kumpulkan bulu sampai sayap Garuda lengkap.</span></li>
+      <li><b>03</b><span>Tuntaskan satu pulau untuk meraih piagam penjelajah.</span></li>
     </ol>
     <p class="kaki"><span id="kakiInfo">Gratis untuk semua · Kelas 1–6</span><a id="lAdmin" href="#" hidden>Admin</a><button type="button" id="bPasang" class="pasang" hidden>📲 Pasang di HP</button></p>
   </section>
@@ -114,7 +114,7 @@
   </div>
   <nav class="hud-tombol" aria-label="Menu permainan">
     <button type="button" id="bGaruda" class="bulat" title="Tanya Garuda Cilik" aria-label="Tanya Garuda Cilik"></button>
-    <button type="button" id="bDaftar" class="bulat" title="Daftar wilayah" aria-label="Daftar wilayah"></button>
+    <button type="button" id="bDaftar" class="bulat" title="Daftar provinsi" aria-label="Daftar provinsi"></button>
     <button type="button" id="bKoleksi" class="bulat" title="Koleksi bulu" aria-label="Koleksi bulu"></button>
     <button type="button" id="bSuara" class="bulat" title="Suara" aria-label="Suara"></button>
     <button type="button" id="bRingan" class="bulat" title="Peta ringan" aria-label="Peta ringan"></button>
@@ -137,12 +137,13 @@
   </div>
 </section>
 
-<!-- Kartu wilayah -->
+<!-- Kartu provinsi -->
 <aside id="kartuWilayah" class="panel kartu kartu-wilayah" hidden aria-labelledby="kwNama">
   <button type="button" class="tutup" data-tutup="kartuWilayah" aria-label="Tutup">×</button>
   <div class="kw-ikon" id="kwIkon" aria-hidden="true"></div>
   <p class="kicker gelap" id="kwProv"></p>
   <h2 id="kwNama"></h2>
+  <p class="kw-info" id="kwInfo"></p>
   <p class="kw-fakta" id="kwFakta"></p>
   <p class="kw-status" id="kwStatus"></p>
   <div class="aksi">
@@ -196,7 +197,7 @@
   <p class="chat-sisa" id="chatSisa"></p>
 </section>
 
-<!-- Daftar wilayah -->
+<!-- Daftar provinsi -->
 <section id="daftar" class="panel kartu daftar-wilayah" hidden aria-labelledby="daftarJudul">
   <button type="button" class="tutup" data-tutup="daftar" aria-label="Tutup">×</button>
   <h2 id="daftarJudul">Tujuan ekspedisi</h2>

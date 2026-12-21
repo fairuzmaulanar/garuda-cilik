@@ -95,7 +95,7 @@
     wilayah.forEach(function (w) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'pin' + (D.labelAtas && D.labelAtas[w.kode] ? ' atas' : '');
+      b.className = 'pin';
       b.dataset.kode = w.kode;
       b.setAttribute('aria-label', w.nama);
       b.innerHTML = '<span class="pin-ikon" aria-hidden="true">' + (D.ikon[w.kode] || '📍') + '</span>' +
@@ -103,8 +103,9 @@
       b.addEventListener('click', function (e) { e.stopPropagation(); self.onPilih(w.kode); });
       self.pinsEl.appendChild(b);
       var p = xz(w.lon, w.lat);
-      self._pins[w.kode] = { el: b, x: p.x, z: p.z, lon: w.lon, lat: w.lat };
+      self._pins[w.kode] = { el: b, x: p.x, z: p.z, lon: w.lon, lat: w.lat, kode: w.kode, pulau: w.pulau || '', nNama: String(w.nama).length, uk: 0, letak: '' };
     });
+    this._tataKotor = true;
     this._garudaDi = this._garudaDi || (wilayah[0] && wilayah[0].kode);
     this.setStatus(this.status);
     this.ikhtisar(true);
@@ -123,6 +124,75 @@
       var lbl = self.wilayah.filter(function (w) { return w.kode === k; })[0];
       el.setAttribute('aria-label', (lbl ? lbl.nama : k) + (s.terkunci ? ', terkunci' : s.emas ? ', bulu emas' : s.tuntas ? ', tuntas' : ''));
     });
+    this._tataKotor = true;
+    this._tata();
+  };
+
+  /**
+   * Tata letak pin di layar (38 provinsi berdekatan):
+   * 1) ukuran ikon menyesuaikan jarak ke pin terdekat, supaya ikon tidak saling menutupi;
+   * 2) nama provinsi dipasang bergiliran (yang aktif & belum tuntas lebih dulu) di bawah, kanan, kiri, atau atas ikon,
+   *    dan disembunyikan bila bertabrakan. Nama yang tersembunyi muncul saat pin disentuh/disorot.
+   */
+  Peta._tata = function () {
+    var pins = [], k;
+    for (k in this._pins) if (this._pins[k].tampak) pins.push(this._pins[k]);
+    if (!pins.length) return;
+    var besar = document.body.classList.contains('jalur-sarang');
+    var MAKS = besar ? 56 : 44, MIN = besar ? 34 : 28, tinggiLbl = besar ? 25 : 21, lebarHuruf = besar ? 8.2 : 7, celah = 4;
+    var i, j, a, b;
+    for (i = 0; i < pins.length; i++) {
+      a = pins[i]; var d = 1e9;
+      for (j = 0; j < pins.length; j++) {
+        if (i === j) continue;
+        b = pins[j];
+        var dd = Math.hypot(a.sx - b.sx, a.sy - b.sy);
+        if (dd < d) d = dd;
+      }
+      var uk = Math.max(MIN, Math.min(MAKS, Math.floor(d * 0.92 / 2) * 2));
+      if (uk !== a.uk) { a.uk = uk; a.el.style.setProperty('--uk', uk + 'px'); }
+      a.nn = d;
+    }
+    var status = this.status, aktif = this.aktif;
+    function prioritas(p) {
+      var st = status[p.kode] || {};
+      return p.kode === aktif ? 0 : st.terkunci ? 3 : st.tuntas ? 2 : 1;
+    }
+    pins.sort(function (x, y) { return prioritas(x) - prioritas(y) || y.nn - x.nn; });
+    var kotak = pins.map(function (p) { var r = p.uk / 2; return [p.sx - r, p.sy - r, p.sx + r, p.sy + r, p]; });
+    var terpasang = [], lebarL = this._w || window.innerWidth, tinggiL = this._h || window.innerHeight;
+    function bebas(r, pemilik) {
+      var n;
+      if (r[0] < 4 || r[2] > lebarL - 4 || r[1] < 4 || r[3] > tinggiL - 4) return false;
+      for (n = 0; n < kotak.length; n++) {
+        var q = kotak[n];
+        if (q[4] !== pemilik && r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]) return false;
+      }
+      for (n = 0; n < terpasang.length; n++) {
+        var t = terpasang[n];
+        if (r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]) return false;
+      }
+      return true;
+    }
+    pins.forEach(function (p) {
+      var lw = p.nNama * lebarHuruf + 20, x0 = p.sx - lw / 2, x1 = p.sx + lw / 2, r = p.uk / 2;
+      var h2 = tinggiLbl / 2;
+      var calon = {
+        bawah: [x0, p.sy + r + celah - 2, x1, p.sy + r + celah + tinggiLbl],
+        kanan: [p.sx + r + celah, p.sy - h2, p.sx + r + celah + lw, p.sy + h2],
+        kiri: [p.sx - r - celah - lw, p.sy - h2, p.sx - r - celah, p.sy + h2],
+        atas: [x0, p.sy - r - celah - tinggiLbl, x1, p.sy - r - celah + 2]
+      };
+      var letak = 'sembunyi';
+      ['bawah', 'kanan', 'kiri', 'atas'].some(function (c) { if (bebas(calon[c], p)) { letak = c; return true; } return false; });
+      if (letak !== 'sembunyi') terpasang.push(calon[letak]);
+      if (letak !== p.letak) {
+        p.letak = letak;
+        ['atas', 'kanan', 'kiri'].forEach(function (c) { p.el.classList.toggle(c, letak === c); });
+        p.el.classList.toggle('tanpa-label', letak === 'sembunyi');
+      }
+    });
+    this._tataKotor = false;
   };
 
   Peta.setAktif = function (kode) {
@@ -456,6 +526,14 @@
     if (langsung && this._tgt) { this._tgt.copy(this._tgtTuju); this._jarak = this._jarakTuju; }
   };
 
+  /** Pin satu pulau dengan pin tempat Garuda berada (untuk tampilan awal layar potret). */
+  Peta._pinPulauGaruda = function () {
+    var pg = this._pins[this._garudaDi], self = this;
+    if (!pg) return [];
+    var arr = Object.keys(this._pins).map(function (k) { return self._pins[k]; }).filter(function (p) { return pg.pulau && p.pulau === pg.pulau; });
+    return arr.length > 1 ? arr : [pg];
+  };
+
   Peta.ikhtisar = function (langsung) {
     var ks = Object.keys(this._pins);
     if (!ks.length) return;
@@ -472,10 +550,13 @@
       var jarak = Math.max(18, Math.min(80, j));
       var cx = (x0 + x1) / 2, cz = (z0 + z1) / 2 + 1.5;
       if (aspek < 0.8) {
-        // Layar potret: dekatkan kamera di sekitar Garuda; siswa menggeser peta untuk melihat wilayah lain.
-        jarak = 48;
-        var pg = this._pins[this._garudaDi] || this._pins[ks[0]];
-        cx = pg.x + 2; cz = pg.z + 1;
+        // Layar potret: tampilkan pulau tempat Garuda berada; siswa menggeser peta untuk melihat pulau lain.
+        var grup = this._pinPulauGaruda();
+        if (!grup.length) grup = [this._pins[ks[0]]];
+        var gx0 = 1e9, gx1 = -1e9, gz0 = 1e9, gz1 = -1e9;
+        grup.forEach(function (p) { gx0 = Math.min(gx0, p.x); gx1 = Math.max(gx1, p.x); gz0 = Math.min(gz0, p.z); gz1 = Math.max(gz1, p.z); });
+        jarak = Math.max(30, Math.min(60, ((gx1 - gx0) / 2 + 3) / Math.tan(hf / 2)));
+        cx = (gx0 + gx1) / 2; cz = (gz0 + gz1) / 2 + 1;
       }
       this._fokusKe(cx, cz, jarak, langsung);
     } else if (this._svg) {
@@ -549,7 +630,14 @@
       var sx = (pr.x * 0.5 + 0.5) * w, sy = (-pr.y * 0.5 + 0.5) * h;
       var tampak = pr.z < 1 && sx > -80 && sx < w + 80 && sy > -40 && sy < h + 60;
       pin.el.style.transform = 'translate3d(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px,0)';
-      pin.el.style.visibility = tampak ? '' : 'hidden';
+      if (tampak !== pin.tampak) { pin.el.style.visibility = tampak ? '' : 'hidden'; this._tataKotor = true; }
+      pin.sx = sx; pin.sy = sy; pin.tampak = tampak;
+    }
+    // Tata ulang ukuran & nama pin bila kamera mendekat/menjauh (geser saja tidak mengubah jarak antarpin).
+    var jr = this._jarakTata || 0;
+    if (this._tataKotor || Math.abs(this._jarak - jr) / (jr || 1) > 0.04 || (this._frame % 30 === 0)) {
+      this._jarakTata = this._jarak;
+      this._tata();
     }
   };
 
@@ -596,10 +684,16 @@
       if (bw / bh > w / h) { var nh = bw * h / w; y0 -= (nh - bh) / 2; bh = nh; }
       else { var nw = bh * w / h; x0 -= (nw - bw) / 2; bw = nw; }
       if (w / h < 0.8) {
-        // Layar potret: mulai lebih dekat di sekitar Garuda, bisa digeser
-        var p = this._pins[this._garudaDi];
-        var c = p ? p2(p.lon, p.lat) : [x0 + bw / 2, y0 + bh / 2];
-        var lw = Math.min(bw, 520), lh = lw * h / w;
+        // Layar potret: mulai dari pulau tempat Garuda berada, bisa digeser & diperbesar
+        var grup = this._pinPulauGaruda(), c, lw;
+        if (grup.length) {
+          var gx = [], gy = [];
+          grup.forEach(function (pp) { var q = p2(pp.lon, pp.lat); gx.push(q[0]); gy.push(q[1]); });
+          var a0 = Math.min.apply(null, gx), a1 = Math.max.apply(null, gx);
+          c = [(a0 + a1) / 2, (Math.min.apply(null, gy) + Math.max.apply(null, gy)) / 2];
+          lw = Math.max(240, Math.min(520, a1 - a0 + 130));
+        } else { c = [x0 + bw / 2, y0 + bh / 2]; lw = Math.min(bw, 520); }
+        var lh = lw * h / w;
         x0 = c[0] - lw / 2; y0 = c[1] - lh / 2; bw = lw; bh = lh;
       }
       this._vb = { x: x0, y: y0, w: bw, h: bh };
@@ -616,9 +710,12 @@
     for (var k in this._pins) {
       var pin = this._pins[k], q = p2(pin.lon, pin.lat);
       var sx = ox + (q[0] - vb.x) * s, sy = oy + (q[1] - vb.y) * s;
+      var tampak = sx > -80 && sx < w + 80 && sy > -60 && sy < h + 60;
       pin.el.style.transform = 'translate3d(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px,0)';
-      pin.el.style.visibility = sx > -80 && sx < w + 80 ? '' : 'hidden';
+      pin.el.style.visibility = tampak ? '' : 'hidden';
+      pin.sx = sx; pin.sy = sy; pin.tampak = tampak;
     }
+    this._tata();
   };
 
   Peta._pasangKendali2D = function (svg) {

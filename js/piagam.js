@@ -22,22 +22,30 @@
     var n = slot.length;
     var kiri = slot.slice(0, Math.ceil(n / 2)), kanan = slot.slice(Math.ceil(n / 2));
     // Satu sayap: bulu menyebar dari hampir tegak (dalam) ke mendatar (ujung, paling panjang).
+    // Banyak bulu (38 provinsi): dua lapis bergantian, bulu panjang di belakang dan bulu pendek di depan.
     function sayap(arr) {
-      var s = '';
-      var m = arr.length;
+      var belakang = '', depan = '';
+      var m = arr.length, rapat = m > 8;
       arr.forEach(function (b, i) {
         var t = m === 1 ? 0.5 : i / (m - 1);
-        var sudut = -78 + t * 70;
-        var L = 92 + i * 7;
+        var sudut, L, W, lapisDepan = false;
+        if (!rapat) { sudut = -78 + t * 70; L = 92 + i * 7; W = 14; }
+        else {
+          lapisDepan = i % 2 === 1;
+          sudut = -80 + t * 74;
+          L = (88 + t * 48) * (lapisDepan ? 0.68 : 1);
+          W = lapisDepan ? 9.5 : 11;
+        }
         var kelas = b.isi ? (b.emas ? 'bulu emas' : 'bulu isi') : 'bulu kosong';
-        s += '<g transform="rotate(' + sudut.toFixed(1) + ')"><path class="' + kelas + '" d="' + bulu(L, 14) + '"><title>' +
+        var g = '<g transform="rotate(' + sudut.toFixed(1) + ')"><path class="' + kelas + '" d="' + bulu(L, W) + '"><title>' +
           esc(b.nama) + (b.isi ? (b.emas ? ' — bulu emas' : ' — bulu') : ' — belum') + '</title></path>' +
-          '<path class="rachis" d="M6 0L' + (L - 8) + ' 0"/></g>';
+          (b.isi || !rapat ? '<path class="rachis" d="M6 0L' + (L - 8).toFixed(1) + ' 0"/>' : '') + '</g>';
+        if (lapisDepan) depan += g; else belakang += g;
       });
-      return s;
+      return belakang + depan;
     }
     // Sayap kiri dicerminkan; wilayah paling barat ada di ujung sayap kiri.
-    var s = '<svg class="garuda-sayap" viewBox="0 0 340 210" role="img" aria-label="' + esc(opsi.label || 'Sayap Garuda') + '">' +
+    var s = '<svg class="garuda-sayap' + (n > 16 ? ' rapat' : '') + '" viewBox="0 0 340 210" role="img" aria-label="' + esc(opsi.label || 'Sayap Garuda') + '">' +
       '<g transform="translate(150 118) scale(-1 1)">' + sayap(kiri.slice().reverse()) + '</g>' +
       '<g transform="translate(190 118)">' + sayap(kanan) + '</g>' +
       '<path class="ekor" d="M158 150 L146 196 L170 186 L194 196 L182 150Z"/>' +
@@ -56,6 +64,7 @@
     '.bulu.isi{fill:#C9973A;stroke:#8E5E1E;stroke-width:2}' +
     '.bulu.emas{fill:#F2C94C;stroke:#B07A10;stroke-width:2}' +
     '.rachis{stroke:rgba(31,43,77,.35);stroke-width:1.5;fill:none}' +
+    '.rapat .bulu.kosong{fill:#F3E3BF;stroke:rgba(176,122,16,.45);stroke-width:1;stroke-dasharray:none}.rapat .bulu.isi,.rapat .bulu.emas{stroke-width:1.4}.rapat .rachis{stroke-width:1}' +
     '.badan{fill:#C9973A}.dada{fill:#E7C27A}.kepala{fill:#FBF3E4;stroke:#C9973A;stroke-width:3}' +
     '.jambul{fill:#C9973A}.paruh{fill:#F08A4B}.ekor{fill:#9A6A24}';
 
@@ -110,7 +119,7 @@
     return u.toString();
   }
 
-  /** Gambar piagam di canvas. p: {id,h,nama,kelas,skor,pangkat,terbit,jumlahWilayah,sekolah,jalurNama}, slot untuk sayap. */
+  /** Gambar piagam di canvas. p: {id,h,nama,kelas,skor,pangkat,terbit,jumlahWilayah,pulau,sekolah,jalurNama}, slot untuk sayap. */
   async function gambarPiagam(canvas, p, slot) {
     var W = 1754, H = 1240;
     canvas.width = W; canvas.height = H;
@@ -138,8 +147,10 @@
     if ('letterSpacing' in c) c.letterSpacing = '5px';
     c.fillText(('Ekspedisi Garuda Cilik' + (p.sekolah ? '  ·  ' + p.sekolah : '')).toUpperCase(), W / 2, 150);
     if ('letterSpacing' in c) c.letterSpacing = '0px';
-    c.font = '600 92px Fraunces, Georgia, serif';
-    c.fillText('Piagam Ekspedisi', W / 2, 252);
+    var judul = p.pulau ? 'Piagam Penjelajah ' + p.pulau : 'Piagam Ekspedisi', uj = 92;
+    c.font = '600 ' + uj + 'px Fraunces, Georgia, serif';
+    while (uj > 56 && c.measureText(judul).width > 1300) { uj -= 4; c.font = '600 ' + uj + 'px Fraunces, Georgia, serif'; }
+    c.fillText(judul, W / 2, 252);
     c.font = 'italic 400 30px Fraunces, Georgia, serif';
     c.fillStyle = '#5A6278';
     c.fillText('Kenali negerimu dari angkasa.', W / 2, 300);
@@ -163,8 +174,12 @@
     c.fillText((/^kelas/i.test(kls) ? kls : 'Kelas ' + kls) + (p.jalurNama ? '  ·  ' + p.jalurNama : ''), W / 2, 820);
     c.fillStyle = '#1F2B4D';
     c.font = '400 31px Lexend, sans-serif';
-    bungkus(c, 'telah menuntaskan ekspedisi ke ' + p.jumlahWilayah + ' wilayah Nusantara, mengumpulkan semua bulu sayap Garuda, dan meraih pangkat ' +
-      p.pangkat + ' dengan skor ' + Number(p.skor || 0).toLocaleString('id-ID') + '.', W / 2, 886, 1020, 46);
+    var skorT = Number(p.skor || 0).toLocaleString('id-ID');
+    bungkus(c, p.pulau ?
+      'telah menjelajahi seluruh ' + p.jumlahWilayah + ' provinsi di ' + p.pulau + ', mengumpulkan ' + p.jumlahWilayah + ' bulu sayap Garuda, dan meraih pangkat ' +
+        p.pangkat + ' dengan skor ' + skorT + '.' :
+      'telah menuntaskan ekspedisi ke ' + p.jumlahWilayah + ' wilayah Nusantara, mengumpulkan semua bulu sayap Garuda, dan meraih pangkat ' +
+        p.pangkat + ' dengan skor ' + skorT + '.', W / 2, 886, 1020, 46);
 
     // Pangkat
     c.font = '600 30px Fraunces, Georgia, serif';
@@ -227,7 +242,7 @@
     var data = canvas.toDataURL('image/png');
     var w = window.open('', '_blank');
     if (!w) return false;
-    w.document.write('<!DOCTYPE html><html><head><title>Piagam Ekspedisi Garuda Cilik</title><style>@page{size:A4 landscape;margin:0}' +
+    w.document.write('<!DOCTYPE html><html><head><title>Piagam Garuda Cilik</title><style>@page{size:A4 landscape;margin:0}' +
       'html,body{margin:0;height:100%}img{width:100%;height:100%;object-fit:contain}</style></head><body><img src="' + data + '" onload="setTimeout(function(){print()},300)"></body></html>');
     w.document.close();
     return true;
